@@ -2,7 +2,7 @@
 # Fabrique Ombre-de-Sarrane.apk (Git Bash). Outils : E:\JM\Outils\Android ; clé de signature : E:\JM\Outils\Android\cle\sarrane.jks (à sauvegarder, jamais dans le dépôt).
 # Avant une nouvelle version : augmenter V (nombre entier).
 set -e
-V=1; O=/e/JM/Outils/Android; cd "$(dirname "$0")"; Z=$(cd .. && pwd); T=construction; F="index.html manifest.webmanifest sw.js donnees icones"
+V=2; O=/e/JM/Outils/Android; cd "$(dirname "$0")"; Z=$(cd .. && pwd); T=construction; F="index.html manifest.webmanifest sw.js donnees icones"
 JH=$(echo $O/jdk/*/); export JAVA_HOME=$(cygpath -m "$JH"); export PATH="${JH}bin:$PATH"
 BT=$(echo $O/build-tools/*/); AJ=$(cygpath -m "$(echo $O/platform/*/android.jar)")
 rm -rf $T; mkdir -p $T/assets/jeu $T/classes $T/dex $T/gen

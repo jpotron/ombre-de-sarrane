@@ -1,10 +1,24 @@
 // ============================================================
 // BOUCLE PRINCIPALE ET CHARGEMENT
 // ============================================================
-function qualite(v){const mem=navigator.deviceMemory||4,cr=navigator.hardwareConcurrency||4,mob=matchMedia('(pointer:coarse)').matches,ios=/iP(hone|ad)|Mac.*Mobile/.test(navigator.userAgent);R.auto=v==='auto';const t=v==='auto'?(R.autoTier||(mob?(ios||mem>=6&&cr>=8?'moyen':'bas'):cr>=8?'haut':'moyen')):v;R.scale=1;PERF.reset();setTier(t);R.eclaire=R.preset.id}
-const PERF={n:0,s:0,cool:0,cap:1,reset(){this.n=this.s=0;this.cool=2;this.cap=1},
- add(ms,dt){this.cool-=dt;if(ms>120)return;this.n++;this.s+=ms;if(this.n<36)return;const a=this.s/this.n;this.n=this.s=0;R.ms=a;if(this.cool>0)return;if(a>18.8&&R.scale>.56){this.cap=R.scale;R.scale=max(.55,R.scale*clamp(17/a,.78,.94));this.cool=.8}
-  else if(a>22&&R.auto&&R.tier!=='bas'){R.autoTier=R.tier==='haut'?'moyen':'bas';setTier(R.autoTier);R.eclaire=R.preset.id;R.scale=.8;this.cool=2.5}else if(a<17.4&&R.scale<min(1,this.cap*.97)){R.scale=min(1,R.scale*1.05);this.cool=2.5;this.cap=min(1.04,this.cap+.01)}}};
+const PIX1=new Uint8Array(4);
+// coût réel d'une image, attente de l'écran exclue : lire un pixel oblige la puce graphique à finir
+function finit(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PIX1)}
+function cout(n){let m=1e9;for(let i=0;i<n;i++){const t=performance.now();peint(.016,.016);finit();const d=performance.now()-t;if(i>1)m=min(m,d);if(i&&d>90)return d}return m}
+// réglage automatique : on dessine quelques images du menu et on choisit d'après leur coût
+function etalonne(){let c=cout(7),t='moyen';if(c<7)t='haut';else if(c>24)t='bas';if(t!=='moyen')setTier(t);if(t==='bas')c=cout(6);R.scale=t==='haut'?1:clamp(sqrt(13.5/c),.55,1);R.autoTier=t;R.cout=c;R.eclaire=R.preset.id;PERF.reset()}
+function qualite(v){R.auto=v==='auto';const t=R.auto?(R.autoTier||'moyen'):v;R.scale=1;PERF.reset();setTier(t);R.eclaire=R.preset.id}
+const PERF={n:0,s:0,a:0,cool:0,base:16.7,sonde:0,c:0,k:0,pause:8,vu:0,monte:0,reset(){this.monte=0;this.n=this.s=this.k=0;this.pause=8;this.cool=2;this.base=16.7;this.sonde=0},
+ // cadence sur 36 images ; si elle baisse, ou de temps en temps pour regagner en netteté, on mesure trois images
+ add(ms,dt){this.cool-=dt;if(ms>120)return;this.n++;this.s+=ms;if(this.n<36)return;const a=this.s/this.n;this.n=this.s=0;this.a=R.ms=a;if(a<this.base*.8)this.base=max(16.7,a);if(this.cool>0||this.sonde)return;
+  if(R.auto&&R.tier==='moyen'&&R.scale>.99&&G.state==='menu'&&this.vu<3&&a<=this.base*1.13){this.vu++;this.monte=1;this.sonde=3;this.c=1e9;return}
+  if(a>this.base*1.13||R.scale<.99&&++this.k>=this.pause){this.k=0;this.sonde=3;this.c=1e9}},
+ // coût réel trouvé : est-ce le jeu qui est trop lourd, ou l'écran qui plafonne (économie d'énergie, onglet bridé) ?
+ mesure(ms){this.c=min(this.c,ms);if(--this.sonde)return;const c=R.cout=this.c,b=this.base,lent=this.a>b*1.13;
+  if(this.monte){this.monte=0;if(c<7&&G.state==='menu'){R.autoTier='haut';setTier('haut');R.eclaire=R.preset.id;this.cool=2.5}else this.cool=1.5;return}
+  if(!lent){if(c<b*.62){R.scale=min(1,R.scale*clamp(sqrt(b*.74/c),1.04,1.15));this.cool=1.5;this.pause=3}else this.pause=min(60,this.pause*2);return}
+  if(c<b*.80){this.base=max(16.7,this.a);this.cool=2;this.pause=2;return}
+  this.pause=16;if(R.scale>.56){R.scale=max(.55,R.scale*clamp(sqrt(b*.74/c),.72,.95));this.cool=.8}else if(R.auto&&R.tier!=='bas'){R.autoTier=R.tier==='haut'?'moyen':'bas';setTier(R.autoTier);R.eclaire=R.preset.id;R.scale=.8;this.cool=2.5}else this.cool=8}};
 function etape_(reel){G.rt+=reel;const st=G.state,P=G.P;let ts=1;if(G.stop>0){G.stop-=reel;ts=.05}if(G.cine>0){G.cine-=reel;ts*=lerp(.34,1,1-smooth(0,.25,G.cine))}
   G.slowV=damp(G.slowV,G.cine>.1?.55:0,8,reel);G.hurt=max(P&&P.hp<30&&!P.dead&&st==='jeu'?.22+.10*sin(G.rt*5):0,G.hurt-reel*1.3);G.fade=min(1,G.fade+reel*1.5);const dt=min(reel*ts,.045);R.time+=dt;G.time+=dt;
   for(let i=DIFFERE.length-1;i>=0;i--){const d=DIFFERE[i];d[0]-=dt;if(d[0]<=0){DIFFERE.splice(i,1);d[1]()}}
@@ -30,7 +44,7 @@ function peint(reel,dt){void dt;L0N=0;const c=G.cam,P=G.P;for(const a of R.chars
   if(G.state==='jeu'&&!P.dead){const C=G.ctx;if(C&&!C.v.dead)mark(C.v.x,C.v.y+1.25,C.v.z,9,6,.85,0,0);const m=G.m;let b=null;if(m.but)b=[m.but[0],m.but[1]+1.3,m.but[2]];else if(m.v&&!m.v.dead&&(m.v.et!=='chasse'||D3(m.v,P)>9))b=[m.v.x,m.v.y+2.75,m.v.z];if(b){const d=hypot(b[0]-P.x,b[1]-P.y,b[2]-P.z);mark(...b,12,5,.92,0,0);UI.set('di',round(d),v=>{$('#dist').textContent=v+' m'})}else UI.set('di','',()=>{$('#dist').textContent=''})}
   trailTick();render({cam:c,focus:[P.x,P.y,P.z],push:px,slow:G.slowV,hurt:clamp(G.hurt),fade:G.fade,signal:G.signal,vue:G.state==='jeu'?1:0})}
 let lastT=0;G.fr=0;
-function frame(t){requestAnimationFrame(frame);if(G.manuel)return;const ms=t-lastT;if(ms<10)return;lastT=t;const reel=clamp(ms/1000,.001,.05);if(G.state==='pause'||G.state==='charge')return;G.fr++;const dt=etape_(reel);peint(reel,dt);PERF.add(ms,reel);UI.hud();audioTick(G.state==='menu'?'menu':G.state!=='jeu'?'calme':G.nb>0?'combat':document.body.dataset.a==='1'?'soupcon':'calme',G.slowV)}
+function frame(t){requestAnimationFrame(frame);if(G.manuel)return;const ms=t-lastT;if(ms<10)return;lastT=t;const reel=clamp(ms/1000,.001,.05);if(G.state==='pause'||G.state==='charge')return;G.fr++;const t0=performance.now(),dt=etape_(reel);peint(reel,dt);if(PERF.sonde){finit();PERF.mesure(performance.now()-t0)}PERF.add(ms,reel);UI.hud();audioTick(G.state==='menu'?'menu':G.state!=='jeu'?'calme':G.nb>0?'combat':document.body.dataset.a==='1'?'soupcon':'calme',G.slowV)}
 function unpackWarriors(buf){const h=new Uint32Array(buf,0,2),hd=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,h[0])));let o=8+h[0];o+=(4-o%4)%4;const base=o;
   return hd.map(a=>a.map(m=>{const n=m.n,p=new Int16Array(buf,base+m.o,n*3),q=new Uint8Array(buf,base+m.o+n*6,n*16),out=new ArrayBuffer(n*VSIZE),f=new Float32Array(out),u=new Uint8Array(out);for(let i=0;i<n;i++){f[i*7]=p[i*3]/12000;f[i*7+1]=p[i*3+1]/12000;f[i*7+2]=p[i*3+2]/12000;u.set(q.subarray(i*16,i*16+16),i*28+12)}return uploadRaw(out,new Uint16Array(buf,base+m.io,m.ni),n)}))}
 function uploadRaw(buf,idx,n){const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);gl.vertexAttribPointer(0,3,gl.FLOAT,false,VSIZE,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,VSIZE,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,VSIZE,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,VSIZE,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,VSIZE,24);for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);
@@ -41,7 +55,7 @@ async function charge(){const bar=v=>{$('#jauge').style.transform=`scaleX(${v})`
   let W=null;try{const r=await fetch('donnees/personnages.bin');if(r.ok){const b=await r.arrayBuffer();if(b.byteLength>1e5)W=unpackWarriors(b)}}catch(e){}bar(.34);if(!W){W=[];for(let i=0;i<ARCH.length;i++){const g=buildWarrior(ARCH[i]);let r;while(!(r=g.next()).done)await souffle();W.push(r.value.map(q=>q.upload()));bar(.14+.2*(i+1)/ARCH.length)}}
   R.war=W;const wg=weaponGeos();R.wm={};for(const k in wg)R.wm[k]=wg[k].upload();dit('On pose les tuiles, on ouvre les volets…');await souffle();construireVille();bar(.50);await souffle();monteVille();carteHauteurs();R.cote=coteMesh();R.eau=simpleVAO(new Float32Array([-1500,-1500,1500,-1500,-1500,-50.2,1500,-50.2]),2);bar(.60);dit('Le luth s’accorde…');await souffle();
   await sons;let k=0;for(const _ of synthAll()){bar(.60+.22*min(1,k++/22));await souffle()}for(let i=0;i<GLX.progs.length;i++){finish(GLX.progs[i]);if(i%4===3){bar(.82+.12*i/GLX.progs.length);await souffle()}}
-  G.sel=store.get('ouvert',0);majMenu();R.preset=PRESETS[CONTRATS[G.sel].pre];qualite(store.get('qual','auto'));bar(.97);await souffle();sceneMenu();G.state='menu';G.ready=true;bar(1);UI.show('menu');lastT=performance.now();requestAnimationFrame(frame)}
+  G.sel=store.get('ouvert',0);majMenu();R.preset=PRESETS[CONTRATS[G.sel].pre];const vq=store.get('qual','auto');qualite(vq);bar(.96);await souffle();sceneMenu();if(vq==='auto')etalonne();else cout(2);bar(.99);await souffle();G.state='menu';G.ready=true;bar(1);UI.show('menu');lastT=performance.now();requestAnimationFrame(frame)}
 if('serviceWorker'in navigator&&location.hostname.endsWith('.github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!gl){$('#erreur').hidden=false;$('#erreur p').textContent='Ce navigateur ne propose pas WebGL2, nécessaire au moteur 3D.'}
 else{commandes();charge().catch(e=>{console.error(e);$('#erreur').hidden=false;$('#erreur p').textContent='Le moteur 3D n’a pas pu démarrer. '+String(e.message||e).slice(0,300)})}
