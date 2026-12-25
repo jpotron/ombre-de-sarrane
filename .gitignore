@@ -1,0 +1,7 @@
+*_conflict_*
+*.apk
+*.idsig
+*.jks
+motdepasse*
+android/construction/
+*-journal.txt

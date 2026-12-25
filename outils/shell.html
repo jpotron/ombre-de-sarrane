@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>L'Ombre de Sarrane</title>
+<meta name="claude:search" content="Jeu d'action et d'infiltration en 3D réaliste, à la troisième personne, pour téléphone et ordinateur. On incarne un assassin agile dans une ville portuaire imaginaire : escalade des façades, course et sauts de toit en toit, assassinats furtifs, plongeons, duels au sabre avec parades et mises à mort. Quatre contrats et une balade libre, de jour, de nuit, à l'aube et sous l'orage. Parkour, monde ouvert, combat à l'épée.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101a20">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--chaux:#f3e7d2;--nuit:#101a20;--cuivre:#e07b3c;--mer:#7fb3b8;--h:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--g:env(safe-area-inset-left,0px);--d:env(safe-area-inset-right,0px);--titre:"IM Fell DW Pica SC","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--chaux);font:500 17px/1.35 "Alegreya Sans","Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+[hidden]{display:none!important}#c,#zone{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:2px solid var(--chaux);outline-offset:3px}
+h1,h2{font-family:var(--titre);font-weight:400;margin:0;line-height:.95}svg{display:block;width:50%;fill:currentColor;pointer-events:none}
+.ecran{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px + var(--h)) calc(24px + var(--d)) calc(18px + var(--b)) calc(24px + var(--g))}
+[data-s=menu] #menu,[data-s=pause] #pause,[data-s=fin] #fin,[data-s=charge] #charge{opacity:1;visibility:visible}
+</style></head><body data-s="charge" data-a="0">
+<canvas id="c"></canvas><div id="zone"></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 4px #000c}[data-s=jeu] #hud{opacity:1}
+#etat{position:absolute;left:calc(18px + var(--g));top:calc(16px + var(--h));width:min(200px,32vw)}#vie{height:9px;background:#0b1216b0;box-shadow:0 0 0 1.5px #0b1216;transform:skewX(-18deg);transform-origin:0 100%}#vie i{display:block;height:100%;background:linear-gradient(90deg,#c9572a,#f0a35c);transform-origin:0 0;transition:transform .16s}#vie.bas{animation:bat .7s infinite}@keyframes bat{50%{box-shadow:0 0 0 1.5px #0b1216,0 0 16px #ff5a2a}}
+#etat span{display:block;margin-top:6px;font-size:15px;line-height:1;color:var(--mer);transition:color .2s}[data-a="1"] #etat span{color:#ffd98a}[data-a="2"] #etat span{color:#ff8d63}
+#mission{position:absolute;top:calc(12px + var(--h));left:50%;transform:translateX(-50%);text-align:center;width:min(560px,56vw);line-height:1.15}#obj{font-weight:700;font-size:18px}#sousobj{font-size:15px;color:#e2d6c0}#dist{font-size:15px;color:#ffcf94}#mission.neuf{animation:neuf 1s}@keyframes neuf{0%{opacity:0;transform:translate(-50%,-8px)}35%{opacity:1;transform:translate(-50%,0)}}
+#chef{position:absolute;top:calc(74px + var(--h));left:50%;transform:translateX(-50%);width:min(300px,44vw);opacity:0;transition:opacity .4s;text-align:center;font:400 18px/1.1 var(--titre)}#chef.on{opacity:1}#chef div{height:7px;background:#0b1216c0;margin-top:4px;box-shadow:0 0 0 1.5px #0b1216}#chef i{display:block;height:100%;background:linear-gradient(90deg,#8f1f1c,#d8542f);transform-origin:0 0;transition:transform .2s}
+#annonce{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;transform:translateY(8px);transition:.45s;text-shadow:0 2px 18px #000,0 0 4px #000}#annonce.on{opacity:1;transform:none}#annonce b{display:block;font:400 clamp(36px,9vmin,68px)/1 var(--titre)}#annonce span{font-size:19px}
+#pop{position:absolute;left:0;right:0;top:40%;text-align:center;font:400 30px/1 var(--titre);opacity:0;text-shadow:0 2px 10px #000}#pop.on{animation:pop 1.2s both}@keyframes pop{0%{opacity:0;transform:scale(1.35)}14%{opacity:1;transform:none}70%{opacity:1}to{opacity:0;transform:translateY(-12px)}}
+#combo{position:absolute;left:calc(18px + var(--g));top:calc(62px + var(--h));font:400 26px/1 var(--titre);opacity:0;transition:opacity .25s;color:#ffcf94}#combo.on{opacity:1}
+#manche{position:absolute;left:-54px;top:-54px;width:108px;height:108px;border-radius:50%;border:2px solid #f3e7d259;background:#0b121633;opacity:0;transition:opacity .15s}#manche.on{opacity:1}#manche i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#f3e7d2a8}
+#repos{position:absolute;left:calc(46px + var(--g));bottom:calc(34px + var(--b));width:96px;height:96px;border-radius:50%;border:2px dashed #f3e7d23d}
+.a{position:absolute;right:calc(var(--x)*var(--u,1)*1px + var(--d));bottom:calc(var(--y)*var(--u,1)*1px + var(--b));width:calc(var(--t)*var(--u,1)*1px);height:calc(var(--t)*var(--u,1)*1px);transform:translate(50%,50%);border-radius:50%;display:grid;place-items:center;background:#111d24b8;box-shadow:0 0 0 1.5px #f3e7d252,0 2px 12px #0008;pointer-events:auto;touch-action:none;transition:background .1s,box-shadow .2s}
+.a.app{background:#f3e7d2d9;color:#14222a}.a span{position:absolute;top:100%;margin-top:3px;left:50%;transform:translateX(-50%);font-size:14px;line-height:1;white-space:nowrap;color:var(--chaux)}
+#bA{background:#a94e22cc}#bA span{font-size:16px;font-weight:700}#bA:not([data-c=""]){background:#e07b3ce6;box-shadow:0 0 0 2.5px #fff,0 0 26px #ff8d4a99}#bA.app{background:#fff}
+.o{position:absolute;top:calc(8px + var(--h));width:44px;height:44px;display:grid;place-items:center;pointer-events:auto;filter:drop-shadow(0 1px 3px #000)}#bPause{right:calc(12px + var(--d))}#bSon{right:calc(58px + var(--d))}
+@media(orientation:portrait){#mission{top:calc(66px + var(--h));width:88vw}#chef{top:calc(138px + var(--h));width:70vw}#etat{width:46vw}#combo{top:calc(140px + var(--h))}#repos{bottom:calc(76px + var(--b))}}
+@media(pointer:fine){.a,#repos{display:none}#touches{display:block!important}}
+#touches{display:none;position:absolute;right:calc(18px + var(--d));bottom:calc(14px + var(--b));font-size:15px;color:#e2d6c0;text-align:right}
+@media(max-height:430px){#sousobj{font-size:14px}#obj{font-size:17px}#chef{top:calc(64px + var(--h))}}
+</style>
+<div id="hud"><div id="etat"><div id="vie" role="img" aria-label="Vie"><i></i></div><span>Dans l’ombre</span></div>
+<div id="mission" aria-live="polite"><div id="obj"></div><div id="sousobj"></div><div id="dist"></div></div><div id="chef"><span></span><div><i></i></div></div>
+<div id="combo"></div><div id="annonce" aria-live="polite"></div><div id="pop"></div><div id="repos"></div><div id="manche"><i></i></div>
+<button class="a" id="bA" data-c="" aria-label="Frapper" style="--x:72;--y:84;--t:92"></button>
+<button class="a" id="bP" style="--x:176;--y:62;--t:70"><svg viewBox="0 0 24 24"><path d="M4.600 2.800 21.200 19.400l-1.800 1.800L2.800 4.600z"/><path d="M19.400 2.800l1.800 1.800-6.900 6.900-1.800-1.800zM9.700 12.500l1.800 1.800-6.900 6.900-1.800-1.800z"/></svg><span>Parer</span></button>
+<button class="a" id="bS" style="--x:62;--y:196;--t:70"><svg viewBox="0 0 24 24"><path d="M12.900 2.200a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400z"/><path d="M7.200 8.700l5.200-1.600 2.600 3 4.300.5-.3 2-5.200-.6-1.300-1.400-1.200 3.600 3.300 2.200.9 5.200-2.200.4-.9-4.400-4-2.300-1.500 2.500-5.100.7-.3-2.100 4.200-.7 2.200-5.300-1.500.6-1 2.600-1.900-.7z"/></svg><span>Sauter</span></button>
+<button class="a" id="bE" style="--x:162;--y:160;--t:66"></button>
+<div id="touches">ZQSD ou flèches : courir · Clic : frapper (maintenir : coup puissant) · Clic droit : parer · Espace : sauter · Maj : esquive</div>
+<button class="o" id="bSon"></button><button class="o" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+
+<style>
+#menu{background:linear-gradient(90deg,#0d161bf2,#0d161bc4 36%,#0d161b26 62%,#0d161b00)}
+.col{width:min(430px,100%);min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}h1{font-size:clamp(46px,13.5vmin,84px);text-shadow:0 3px 24px #000}h2{font-size:clamp(40px,10vmin,66px)}.col p{margin:0;font-size:18px;line-height:1.3;color:#e2d6c0;max-width:27em;min-height:2.6em}
+#contrats{display:grid;gap:2px}#contrats button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:5px 14px;background:#16252dcc;text-align:left;transition:background .15s}#contrats b{font:400 21px/1.05 var(--titre)}#contrats span{font-size:14px;color:#b9c4bf;text-align:right}#contrats button[aria-pressed=true]{background:var(--chaux);color:#14222a}#contrats button[aria-pressed=true] span{color:#54483a}#contrats button:disabled{opacity:.5;cursor:default}
+.seg{display:flex;gap:2px}.seg button{flex:1;min-height:44px;padding:4px 8px;background:#16252dcc;font-size:16px;line-height:1.05;color:#cfd3c9;transition:background .15s}.seg button[aria-pressed=true]{background:#3c5a62;color:#fff;font-weight:700}
+.gros{min-height:58px;padding:4px 28px 6px;background:var(--cuivre);color:#1b0f07;font:400 32px/1 var(--titre);align-self:stretch;transition:background .15s}.gros:hover,.gros:active{background:#f39655}
+.liens{display:flex;gap:4px 22px;flex-wrap:wrap}.liens button{min-height:44px;font-weight:700;text-decoration:underline;text-decoration-color:#f3e7d255;text-underline-offset:5px}
+.volet{display:none}[data-v=cmd] #vCmd,[data-v=reg] #vReg{display:block}[data-v=cmd] .bas,[data-v=reg] .bas{display:none!important}[data-v=cmd] h1,[data-v=reg] h1{font-size:34px}.volet dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px;line-height:1.22}.volet dt{font-weight:800;color:#ffcf94}.volet dd{margin:0;color:#e2d6c0}
+#vReg label{display:grid;grid-template-columns:9em 1fr;align-items:center;gap:12px;min-height:44px}#vReg input{width:100%;accent-color:var(--cuivre);height:30px}
+@media(orientation:portrait){#menu{background:linear-gradient(#0d161b00 8%,#0d161b40 28%,#0d161be0 48%,#0d161bf7)}.col{justify-content:flex-end;width:100%;max-width:480px;margin:auto}h1{font-size:clamp(50px,15vw,84px)}[data-v=cmd] #menu,[data-v=reg] #menu{background:#0d161be6}}
+@media(max-height:560px) and (orientation:landscape){.ecran{padding-top:calc(10px + var(--h));padding-bottom:calc(8px + var(--b))}.col{width:min(520px,62vw);gap:7px}h1{font-size:clamp(34px,10.5vmin,54px)}h2{font-size:40px}#contrats{grid-template-columns:1fr 1fr}#contrats button{min-height:44px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:3px 12px}#contrats button:last-child{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;min-height:36px}#contrats b{font-size:18px;line-height:1}#contrats span{font-size:13px;line-height:1;text-align:left}.col p{font-size:15.5px;line-height:1.22;min-height:2.4em;max-width:none}.seg button{min-height:36px;font-size:15px}.gros{min-height:46px;font-size:26px}.liens button{min-height:36px}.volet dl{font-size:15px;gap:3px 12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<section class="ecran" id="menu"><div class="col"><h1>L’Ombre de Sarrane</h1>
+<div id="contrats" class="bas" role="group" aria-label="Contrat"></div><p class="bas" id="resume"></p>
+<div class="seg bas" id="heures" role="group" aria-label="Moment" hidden><button data-v="0">Après-midi</button><button data-v="1">Nuit</button><button data-v="2">Aube</button><button data-v="3">Orage</button></div>
+<div class="seg bas" id="dif" role="group" aria-label="Difficulté"><button data-v="facile">Facile</button><button data-v="normal">Normal</button><button data-v="expert">Expert</button></div>
+<div class="volet" id="vCmd"><dl><dt>Courir</dt><dd>pouce gauche ; à fond, tu sprintes et tu sautes tout seul d’un toit à l’autre</dd><dt>Grimper</dt><dd>pousse vers un mur ; sur la façade, monte, descends ou va de côté</dd><dt>Sauter</dt><dd>contre un mur, élan vers le haut ou bond vers la façade d’en face</dd><dt>Frapper</dt><dd>touche pour enchaîner, maintiens pour un coup puissant ; dans le dos d’un garde, tu l’assassines ; au-dessus de lui, tu plonges</dd><dt>Parer</dt><dd>touche quand l’anneau devient blanc : l’ennemi est ouvert, achève-le</dd><dt>Esquive</dt><dd>roulade ; au bord d’un toit, tu te laisses pendre ; sur un mur, tu lâches</dd></dl></div>
+<div class="volet" id="vReg"><div class="seg" id="qual" role="group" aria-label="Qualité d’image"><button data-v="auto">Auto</button><button data-v="bas">Fluide</button><button data-v="moyen">Belle</button><button data-v="haut">Maximale</button></div><label>Vitesse de vue<input type="range" id="sens" min=".4" max="2" step=".1"></label><label>Volume<input type="range" id="vol" min="0" max="1" step=".05"></label><label>Sang<input type="range" id="sang" min="0" max="1" step=".25"></label></div>
+<button class="gros bas" id="jouer">Accepter le contrat</button>
+<div class="liens"><button data-ouvre="cmd">Commandes</button><button data-ouvre="reg">Réglages</button><button id="plein">Plein écran</button></div></div></section>
+<style>#pause,#fin{background:#0d161bd0}#fin{background:linear-gradient(90deg,#0d161bf2,#0d161bb0 50%,#0d161b30)}#bilan{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;max-width:430px}#bilan div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #f3e7d22e;padding:3px 0}#bilan dt{color:#cfd3c9}#bilan dd{margin:0;font-weight:800}
+#charge{display:grid;place-content:center;text-align:center;gap:16px;background:#101a20}#charge h2{font-size:clamp(42px,11vmin,76px)}#charge div{width:min(300px,70vw);height:5px;background:#22343d;margin:auto;overflow:hidden}#jauge{display:block;height:100%;background:var(--cuivre);transform:scaleX(0);transform-origin:0 0}#chargeT{margin:0;color:#cfd3c9;min-height:1.4em}
+#erreur{position:fixed;inset:auto 16px 16px;background:#7c2415;padding:14px 18px;z-index:9}#erreur p{margin:0}</style>
+<section class="ecran" id="pause"><div class="col"><h2>Pause</h2><button class="gros" id="reprendre">Reprendre</button><div class="liens"><button id="recom">Recommencer</button><button class="versmenu">Retour au menu</button></div></div></section>
+<section class="ecran" id="fin"><div class="col"><h2 id="fT"></h2><p id="fP"></p><dl id="bilan"></dl><button class="gros" id="suite">Contrat suivant</button><div class="liens"><button id="rejouer">Rejouer</button><button class="versmenu">Retour au menu</button></div></div></section>
+<section class="ecran" id="charge"><h2>L’Ombre de Sarrane</h2><div><i id="jauge"></i></div><p id="chargeT">Le soleil se lève sur le port…</p></section>
+<div id="erreur" role="alert" hidden><p></p></div>
+<script>{
+__SRC__
+globalThis.__G=n=>eval(n);
+}
+</script></body></html>
