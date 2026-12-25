@@ -1,5 +1,5 @@
 // Jeu disponible hors ligne. Changer JEU à chaque mise à jour ; LOURD seulement si donnees/ change.
-const JEU = 'sarrane-jeu-2', LOURD = 'sarrane-lourd-1';
+const JEU = 'sarrane-jeu-3', LOURD = 'sarrane-lourd-2';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(JEU).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache:'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('sarrane-') && x !== JEU && x !== LOURD).map(x => caches.delete(x)))).then(() => self.clients.claim())));

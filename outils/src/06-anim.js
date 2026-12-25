@@ -38,15 +38,15 @@ function solve(P,K,two,gl_=0,gr=0,ov=null){ // pose -> articulations (espace du 
   {const x=P[17],y=P[18],z=P[19];nrm(K.e,C[0]*x+C[1]*y+C[2]*z,C[3]*x+C[4]*y+C[5]*z,C[6]*x+C[7]*y+C[8]*z)}
   {const x=P[23],y=P[24],z=P[25];nrm(K.n,C[0]*x+C[1]*y+C[2]*z,C[3]*x+C[4]*y+C[5]*z,C[6]*x+C[7]*y+C[8]*z)}
   const T=(x,y,z)=>[J[6]+C[0]*x+C[1]*y+C[2]*z,J[7]+C[3]*x+C[4]*y+C[5]*z,J[8]+C[6]*x+C[7]*y+C[8]*z],V=(x,y,z)=>[C[0]*x+C[1]*y+C[2]*z,C[3]*x+C[4]*y+C[5]*z,C[6]*x+C[7]*y+C[8]*z];
-  let t=T(P[11],P[12],P[13]);if(ov&&ov.w>0){const w=ov.w;t=[lerp(t[0],ov.rh[0],w),lerp(t[1],ov.rh[1],w),lerp(t[2],ov.rh[2],w)]}let up=clamp((P[12]-.05)*2.5),q=V(-.75,-.75+up*.65,-.45+up*.35);ik(J,8,9,10,t[0],t[1],t[2],L1,L2,q[0],q[1],q[2],K.pl,3);
+  let t=T(P[11],P[12],P[13]);if(ov&&ov.w>0){const w=ov.w;t=[lerp(t[0],ov.rh[0],w),lerp(t[1],ov.rh[1],w),lerp(t[2],ov.rh[2],w)]}const cou=K.cou||0;K.cou=0;let up=clamp((P[12]-.05)*2.5),q=cou>.01?V(lerp(-.75,-.30,cou),lerp(-.75+up*.65,-.42,cou),lerp(-.45+up*.35,-1,cou)):V(-.75,-.75+up*.65,-.45+up*.35);ik(J,8,9,10,t[0],t[1],t[2],L1,L2,q[0],q[1],q[2],K.pl,3);
   if(two){t=[J[30]+K.w[0]*two,J[31]+K.w[1]*two,J[32]+K.w[2]*two]}else{t=T(P[20],P[21],P[22]);if(ov&&ov.w>0){const w=ov.w;t=[lerp(t[0],ov.lh[0],w),lerp(t[1],ov.lh[1],w),lerp(t[2],ov.lh[2],w)]}}
-  up=clamp((P[21]-.05)*2.5);q=V(.75,-.8+up*.55,-.25+up*.2);ik(J,5,6,7,t[0],t[1],t[2],L1,L2,q[0],q[1],q[2],K.pl,0);
+  up=clamp((P[21]-.05)*2.5);q=cou>.01?V(lerp(.75,.30,cou),lerp(-.8+up*.55,-.42,cou),lerp(-.25+up*.2,-1,cou)):V(.75,-.8+up*.55,-.25+up*.2);ik(J,5,6,7,t[0],t[1],t[2],L1,L2,q[0],q[1],q[2],K.pl,0);
   // jambes
   tf(H,.095,-.04,0,0,J,11);tf(H,-.095,-.04,0,0,J,14);
   for(let s=0;s<2;s++){const i=s?26:29,hi=s?14:11,sg=s?-1:1,bx=sg*.02;let x=P[i]+bx,y=P[i+1]+.075+(s?gr:gl_),z=P[i+2];
     if(tk>.001){const lx=sg*.10,ly=-.27+P[i+1],lz=.25+P[i+2]*.4,X=J[0]+H[0]*lx+H[1]*ly+H[2]*lz,Y=J[1]+H[3]*lx+H[4]*ly+H[5]*lz,Z=J[2]+H[6]*lx+H[7]*ly+H[8]*lz;x=lerp(x,X,tk);y=lerp(y,Y,tk);z=lerp(z,Z,tk)}
     if(ov&&ov.w>0){const q=s?ov.rf:ov.lf,w=ov.w;x=lerp(x,q[0],w);y=lerp(y,q[1],w);z=lerp(z,q[2],w)}
-    const ya=P[4]*(1-tk)+sg*(ov?lerp(.32,.75,ov.w):.32),kx=sin(ya)*(1-tk)+H[2]*tk,kz=cos(ya)*(1-tk)+H[8]*tk,ky=H[5]*tk;K.fy[s]=ya;K.fp[s]=P[32+s];
+    const ya=P[4]*(1-tk)+sg*(ov?lerp(.32,1.32,ov.w):.32),kx=sin(ya)*(1-tk)+H[2]*tk,kz=cos(ya)*(1-tk)+H[8]*tk,ky=H[5]*tk;K.fy[s]=ya;K.fp[s]=P[32+s];
     ik(J,hi,hi+1,hi+2,x,y,z,T1,T2,kx,ky,kz,K.pl,6+s*3)}
   K.tk=tk;K.cy=P[4]+P[7]}
 function ortho3(M){let x=M[1],y=M[4],z=M[7],l=hypot(x,y,z)||1;x/=l;y/=l;z/=l;let a=M[2],b=M[5],c=M[8],k=a*x+b*y+c*z;a-=x*k;b-=y*k;c-=z*k;l=hypot(a,b,c)||1;a/=l;b/=l;c/=l;M[1]=x;M[4]=y;M[7]=z;M[2]=a;M[5]=b;M[8]=c;M[0]=y*c-z*b;M[3]=z*a-x*c;M[6]=x*b-y*a}
@@ -85,17 +85,29 @@ function writeBones(K,row,cape){ // cape : [écart1, latéral1, écart2, latéra
   else{const C=K.C,H=K.H,k=K.tk>.5?.45:1,o=RO[BN.ca1],y=o[1]-1.29,z=o[2];bone(BN.ca1,C,j(2,0)+C[1]*y+C[2]*z,j(2,1)+C[4]*y+C[5]*z,j(2,2)+C[7]*y+C[8]*z);
     for(let i=0;i<9;i++)f[i]=H[i];f[1]*=k;f[4]*=k;f[7]*=k;const p=.06,q=-.17;bone(BN.ca2,f,j(0,0)+H[1]*p+H[2]*q,j(0,1)+H[4]*p+H[5]*q,j(0,2)+H[7]*p+H[8]*q)}}
 
-// ---- déplacement : les pieds restent plantés au sol ----
+// ---- déplacement : la marche et la course suivent la même mécanique que les vraies ----
+// L'appui recule exactement à la vitesse du corps (le pied ne glisse pas), puis la jambe se replie, le genou passe devant et le pied revient se poser sous le bassin.
+const courbeK=(K,u)=>{const n=K.length;let i=0;while(i<n-2&&u>K[i+1][0])i++;const a=K[i],b=K[i+1],h=b[0]-a[0],t=clamp((u-a[0])/h),p=K[max(i-1,0)],q=K[min(i+2,n-1)],t2=t*t,t3=t2*t,R=[];for(let j=1;j<a.length;j++){const m0=i?(b[j]-p[j])/(b[0]-p[0])*h:(b[j]-a[j]),m1=i<n-2?(q[j]-a[j])/(q[0]-a[0])*h:(b[j]-a[j]);R.push((2*t3-3*t2+1)*a[j]+(t3-2*t2+t)*m0+(3*t2-2*t3)*b[j]+(t3-t2)*m1)}return R};
+const pasT=v=>v<1.6?lerp(1.25,.93,clamp((v-.4)/1.2)):v<3.2?lerp(.93,.74,(v-1.6)/1.6):v<5?lerp(.74,.65,(v-3.2)/1.8):lerp(.65,.56,clamp((v-5)/2)); // durée d'une foulée complète
+function appui(v){const r=smooth(1.9,3.4,v),T=pasT(v),m=v*T*lerp(.62,.40,r),l=min(m,lerp(.74,.86,r)),av=l*lerp(.47,.37,r);return{r,T,l,av,ar:l-av,st:l/max(.05,v*T)}}
+// jambe en l'air : temps, avant-arrière (en part de l'appui), hauteur, bascule du pied
+const VOL_M=[[0,-1,.050,.62],[.30,-.42,.105,.70],[.60,.30,.050,.05],[.85,1.04,.050,-.30],[1,1,.012,-.26]],
+      VOL_C=[[0,-1,.105,.95],[.17,-1.08,.335,1.30],[.42,-.38,.455,1.05],[.68,.95,.330,.25],[.87,1.50,.120,-.12],[1,1,.010,-.10]];
 function locomotion(P,e,k){ // k : poids 0..1
-  const v=e.lspd,run=clamp((v-1.6)/3.4),T=lerp(1.02,.60,clamp((v-.8)/4.2)),st=lerp(.60,.36,run),A=v*T*st*.5,dx=v>.05?e.lvx/v:0,dz=v>.05?e.lvz/v:1,fwd=max(dz,0);
-  const foot=(o,ph,bx,fi,sg)=>{const f=ph-floor(ph);let off,y=0,p=0;if(f<st){const u=f/st;off=A*(1-2*u);p=u<.18?-.28*(1-u/.18)*fwd:u>.62?.75*(u-.62)/.38:0;y=p>0?p*.09:0}
-    else{const u=(f-st)/(1-st),s=u*u*(3-2*u);off=A*(2*s-1);y=sin(PI*pow(u,.8))*lerp(.09,.30,run)+(1-u)*.06;p=lerp(.85,-.25,u)*(.4+.6*fwd)}
-    P[o]=lerp(P[o],bx+dx*off,k);P[o+1]=lerp(P[o+1],y,k);P[o+2]=lerp(P[o+2],dz*off+(-.02),k);P[fi]=lerp(P[fi],p,k)};
-  foot(26,e.phase,-.085-.02*(1-run),32,-1);foot(29,e.phase+.5,.085+.02*(1-run),33,1);
-  const c=cos(e.phase*TAU*2+.6),s=sin(e.phase*TAU);
-  P[1]=lerp(P[1],-.055-.025*run+.030*(.4+run)*c,k);P[3]=lerp(P[3],.05+.13*run*dz,k);P[4]=lerp(P[4],lerp(P[4],-.10,run)+.16*s*fwd,k);P[5]+=k*(.03*s-.10*dx*run);
-  P[6]=lerp(P[6],P[6]+.10*run*dz,k);P[7]+=k*(-.24*s*fwd*(.4+.6*run));
-  P[13]+=k*run*(-.14*s);P[12]+=k*run*.03*c;P[22]+=k*run*(.07*s);P[21]+=k*run*.02*c}
+  const v=e.lspd,A=appui(v),{r,st}=A,dx=v>.05?e.lvx/v:0,dz=v>.05?e.lvz/v:1,fwd=max(dz,0),vit=clamp((v-3)/4),rf=r*fwd;
+  const foot=(o,ph,bx,fi)=>{const f=ph-floor(ph);let off,y,p;if(f<st){const u=f/st;off=lerp(A.av,-A.ar,u);const m=u<.16?-.26*(1-u/.16):u>.52?.62*pow((u-.52)/.48,1.4):0,c=u>.38?.95*pow((u-.38)/.62,1.25):-.10*(1-u/.38);p=lerp(m,c,r)*fwd;y=max(0,p)*lerp(.085,.110,r)+(u<.16?.012*(1-u/.16):0)*(1-r)}
+    else{const u=(f-st)/(1-st),m=courbeK(VOL_M,u),c=courbeK(VOL_C,u),kc=lerp(.62,1,vit),q=r,oz=(z)=>z<0?z*A.ar:z*A.av;off=lerp(oz(m[0]),oz(c[0]),q);y=lerp(m[1],c[1]*kc,q)*lerp(.55,1,fwd);p=lerp(m[2],c[2],q)*fwd}
+    P[o]=lerp(P[o],bx+dx*off,k);P[o+1]=lerp(P[o+1],y,k);P[o+2]=lerp(P[o+2],dz*off-.015,k);P[fi]=lerp(P[fi],p,k)};
+  const ec=lerp(.085,.052,rf);foot(26,e.phase,-ec,32);foot(29,e.phase+.5,ec,33);
+  const C=cos(TAU*e.phase),mi=TAU*(e.phase-st*.5),B=cos(2*mi),L=cos(mi); // C : jambe droite devant ; B : rebond ; L : appui à droite
+  P[0]=lerp(P[0],P[0]-L*lerp(.020,.007,r),k);P[1]=lerp(P[1],lerp(-.030+.026*B,-.078-.034*B,r),k);
+  const pen=lerp(.035,lerp(.11,.23,vit),r)*dz;P[3]=lerp(P[3],pen+.02*B*r,k);P[4]=lerp(P[4],lerp(P[4],0,rf)+C*fwd*lerp(.075,.15,r),k);P[5]+=k*(L*lerp(.035,.030,r)-.09*dx*r);
+  P[6]=lerp(P[6],lerp(P[6],lerp(.10,.17,vit),rf),k);P[7]=lerp(P[7],lerp(P[7],0,rf)-C*fwd*lerp(.17,.36,r),k);P[8]-=k*L*lerp(.02,.045,r);
+  if(!e.sorti){P[9]=lerp(P[9],lerp(P[9],-pen*.7-.04,rf),k);P[10]=lerp(P[10],lerp(P[10],0,rf)+C*fwd*lerp(.08,.16,r),k);
+    // bras : coudes fléchis, la main monte devant la poitrine et repasse derrière la hanche, à l'opposé de la jambe
+    const bras=(o,s,q)=>{const w=(q+1)*.5,am=lerp(.74,1,vit),z=lerp(-.13,.35,w)*am,cy=lerp(-.235,.055,w*w*(1.6-.6*w))*am-.03,cx=s*lerp(.262,.115,w*w),mx=s*.245,my=-.455+.035*w+.02*abs(q),mz=.045+.155*q;P[o]=lerp(P[o],lerp(lerp(P[o],mx,fwd),cx,rf),k);P[o+1]=lerp(P[o+1],lerp(lerp(P[o+1],my,fwd),cy,rf),k);P[o+2]=lerp(P[o+2],lerp(lerp(P[o+2],mz,fwd),z,rf),k)};
+    bras(11,-1,-C);bras(20,1,C);e.K.cou=k*fwd*lerp(.55,1,r)}
+  else{P[13]-=k*r*.07*C;P[12]+=k*r*.02*B;P[22]+=k*r*.10*C;P[21]+=k*r*.02*B;P[9]=lerp(P[9],-pen*.8,k*rf)}}
 
 // ---- clips : images clés {t, champs} ; interpolation à vitesse continue ----
 const CLIPS={};
@@ -262,10 +274,33 @@ clip('vi3','axe',{full:1,bt:.05},[{t:0},{t:.18},{t:.26,sp:[.62,0,0],hr:[.20,0,0]
 clip('viA','axe',{full:1,bt:.07},[{t:0},{t:.14,sp:[-.24,.1,0],hd:[-.45,.1],lh:[.10,.26,.12],n:[0,.6,.8],rh:[-.34,-.10,.10]},{t:.30,sp:[-.40,0,.05],hr:[-.10,0,0],hd:[-.6,.1],hp:[0,-.02,.10],lh:[.12,.24,.12],rh:[-.36,.06,.10],rf:[-.14,.02,-.02],lf:[.13,.03,-.10],fp:[.5,.6]},{t:.66,sp:[-.30,.05,.1],hr:[-.05,0,0],hd:[-.5,.2],hp:[0,-.26,.06],lh:[.16,.05,.18],rh:[-.24,-.24,.18],fp:[.6,.6]},{t:1.4,...KNEE,sp:[-.1,.1,.1],hd:[-.4,.2]}]);
 // acrobaties
 clip('passe','rapide',{full:1,bt:.05},[{t:0},{t:.10,lh:[.12,-.34,.42],n:[0,-.2,1],hp:[0,.05,.02],hr:[.30,-.1,.10],sp:[.36,-.2,0],rf:[-.18,.38,.06],lf:[.10,.10,-.40],fp:[.2,.9],rh:[-.36,.02,.10]},{t:.22,lh:[.16,-.42,.10],hp:[0,.12,.05],hr:[.18,-.15,.22],sp:[.20,-.1,0],rf:[-.14,.52,.44],lf:[-.02,.56,.10],fp:[0,.3],rh:[-.42,.10,.0]},{t:.34,lh:[.26,-.30,-.18],hp:[0,-.06,.02],hr:[.12,-.05,.04],rf:[-.10,.04,.40],lf:[.08,.26,-.10],fp:[-.2,.6],rh:[-.36,.02,.10]},{t:.42}]);
-clip('hisse','rapide',{full:1,bt:.05},[{t:0,...{hp:[0,-.02,.02],sp:[-.05,0,0],rh:[-.20,.44,.26],w:[0,.3,1],lh:[.20,.44,.26],n:[0,.3,1],rf:[-.14,.18,.18],lf:[.14,.05,.18],fp:[-.3,-.3],hd:[-.3,0]}},{t:.20,hp:[0,.02,.06],hr:[.24,0,0],sp:[.30,0,0],rh:[-.18,-.02,.36],w:[0,-.1,1],lh:[.18,-.02,.36],n:[0,-.1,1],rf:[-.14,.30,.12],lf:[.13,.02,-.10],fp:[0,.6],hd:[-.1,0]},{t:.38,hp:[0,-.16,.08],hr:[.60,0,0],sp:[.46,0,0],rh:[-.20,-.40,.30],w:[0,-.3,1],lh:[.20,-.40,.30],n:[0,-.3,1],rf:[-.15,.30,.32],lf:[.13,.0,-.30],fp:[0,.9],hd:[-.5,0]},{t:.52,hp:[0,-.24,.08],hr:[.34,0,0],sp:[.34,0,0],rh:[-.26,-.26,.24],lh:[.26,-.26,.24],rf:[-.14,0,.26],lf:[.12,.10,-.12],fp:[0,.5],hd:[-.3,0]},{t:.68}]);
+clip('hisse','rapide',{full:1,bt:.05},[{t:0,...{hp:[0,-.02,.02],sp:[-.05,0,0],rh:[-.20,.44,.26],w:[0,.3,1],lh:[.20,.44,.26],n:[0,.3,1],rf:[-.14,.18,.18],lf:[.14,.05,.18],fp:[-.3,-.3],hd:[-.3,0]}},{t:.20,hp:[0,.02,.06],hr:[.24,0,0],sp:[.30,0,0],rh:[-.18,-.02,.36],w:[0,-.1,1],lh:[.18,-.02,.36],n:[0,-.1,1],rf:[-.14,.30,.12],lf:[.13,.02,-.10],fp:[0,.6],hd:[-.1,0]},{t:.38,hp:[0,-.12,.08],hr:[.55,0,0],sp:[.42,0,0],rh:[-.20,-.40,.30],w:[0,-.3,1],lh:[.20,-.40,.30],n:[0,-.3,1],rf:[-.15,.40,.30],lf:[.13,.26,-.10],fp:[0,.9],hd:[-.5,0]},{t:.52,hp:[0,-.24,.08],hr:[.34,0,0],sp:[.34,0,0],rh:[-.26,-.26,.24],lh:[.26,-.26,.24],rf:[-.14,0,.26],lf:[.12,.10,-.12],fp:[0,.5],hd:[-.3,0]},{t:.68}]);
 clip('sol','rapide',{full:1,bt:.03},[{t:0,...AIR_D},{t:.08,hp:[0,-.42,.0],hr:[.36,0,0],sp:[.52,0,0],rh:[-.34,-.12,.20],lh:[.34,-.12,.20],rf:[-.16,0,-.06],lf:[.15,0,.12],fp:[.3,0],hd:[-.1,0]},{t:.20,hp:[0,-.36,.0],hr:[.32,0,0],sp:[.46,0,0],rh:[-.30,-.16,.22],lh:[.30,-.16,.22],rf:[-.16,0,-.06],lf:[.15,0,.12],hd:[-.15,0]},{t:.40}]);
 clip('roule','rapide',{full:1,roll:[.05,.44],bt:.04},[{t:0,hp:[0,-.30,.05],hr:[.35,0,0]},{t:.08,...TUCK,hp:[0,-.58,0],hr:[0,0,0]},{t:.36,...TUCK,hp:[0,-.60,0],hr:[0,0,0]},{t:.46,...TUCK,tk:.4,hp:[0,-.44,0],hr:[.15,0,0]},{t:.60,hp:[0,-.12,0]}]);
 clip('pas','lame',{full:1,bt:.05},[{t:0},{t:.08,hp:[0,-.24,0],hr:[.10,0,0],sp:[.22,0,0],rf:[-.24,.05,-.12],lf:[.22,.05,.12],rh:[-.32,.02,.22],lh:[.28,.0,.24]},{t:.20,hp:[0,-.20,0],sp:[.20,0,0],rf:[-.22,0,-.14],lf:[.20,0,.14]},{t:.32}]);
 clip('allume','calme',{full:1,hit:[.55],bt:.15},[{t:0},{t:.40,rh:[-.10,.06,.48],w:[.1,.5,1],sp:[.20,.15,0],hr:[.06,0,0],hd:[.1,0]},{t:.62,rh:[-.08,.04,.52],w:[.1,.4,1],sp:[.24,.18,0],hr:[.08,0,0]},{t:1.2}]);
 clip('peur','calme',{loop:1},[{t:0,hp:[0,-.18,-.02],sp:[.35,.1,0],hd:[.2,.2],rh:[-.14,.26,.22],lh:[.14,.28,.20],n:[0,1,0]},{t:.35,hp:[0,-.20,-.02],sp:[.38,-.05,0],hd:[.25,-.2],rh:[-.12,.28,.20],lh:[.15,.26,.22],n:[0,1,0]},{t:.7,hp:[0,-.18,-.02],sp:[.35,.1,0],hd:[.2,.2],rh:[-.14,.26,.22],lh:[.14,.28,.20],n:[0,1,0]}]);
 clip('cause','calme',{loop:1},[{t:0},{t:.6,rh:[-.18,-.08,.34],w:[.2,.4,.9],sp:[.02,.10,0],hd:[.05,.1]},{t:1.1,rh:[-.26,-.02,.30],w:[-.2,.6,.8],sp:[.0,.02,0],hd:[-.05,-.05]},{t:1.7,rh:[-.16,-.12,.32],w:[.2,.4,.9],sp:[.04,.08,0]},{t:2.6}]);
+// ============================================================
+// GESTES DE LA VERSION 1.3 : prises, grappin, saut de l'ange, lancers
+// ============================================================
+BASES.paume=pose(REST_P,{hp:[0,-.03,-.06],hr:[.08,-.10,0],sp:[.10,-.05,0],rh:[-.17,.16,.40],w:[-.1,1,.1],e:[1,0,0],lh:[.18,.06,.40],n:[.1,1,.1],rf:[-.13,0,-.24],lf:[.12,0,.05],hd:[-.12,.1]});
+BASES.elanMur=pose(REST_P,{hp:[0,.0,.05],hr:[-.06,0,0],sp:[-.14,0,0],rh:[-.20,.56,.18],w:[-.1,1,.3],e:[1,0,0],lh:[.20,.54,.18],n:[.1,1,.3],rf:[-.12,.06,-.16],lf:[.13,.26,.06],fp:[1.0,.7],hd:[-.50,0]});
+BASES.fil=pose(REST_P,{hp:[0,-.02,.0],hr:[-.10,0,0],sp:[.06,0,0],rh:[-.08,.50,.30],w:[0,1,.4],e:[0,0,1],lh:[.08,.34,.28],n:[0,1,.4],rf:[-.12,.25,.20],lf:[.12,.10,.10],fp:[-.2,-.2],hd:[-.35,0]});
+BASES.foin=pose(REST_P,{...TUCK,tk:1,hp:[0,-.52,0],hr:[.3,0,0]});
+const DROIT={tk:1,rf:[-.12,-.575,-.68],lf:[.12,-.545,-.74],fp:[1.1,1.1]};
+clip('ange','calme',{full:1,bt:.05},[{t:0,hp:[0,-.16,0],hr:[.30,0,0],sp:[.26,0,0],rh:[-.34,-.34,-.16],lh:[.34,-.34,-.16],hd:[-.3,0],rf:[-.10,0,.04],lf:[.10,0,-.14]},
+ {t:.07,hp:[0,.03,.03],hr:[.16,0,0],sp:[-.12,0,0],rh:[-.52,-.04,.10],lh:[.52,-.04,.10],hd:[-.2,0],rf:[-.10,.02,-.22],lf:[.10,.10,-.30],fp:[1.0,1.1]},
+ {t:.22,...DROIT,hp:[0,.04,.0],hr:[.62,0,0],sp:[-.30,0,0],rh:[-.74,.22,.0],w:[-1,.1,0],e:[0,0,1],lh:[.74,.22,.0],n:[1,.1,0],hd:[-.95,0]},
+ {t:.46,...DROIT,hp:[0,.04,0],hr:[1.34,0,0],sp:[-.32,0,0],rh:[-.77,.20,-.04],w:[-1,.1,0],e:[0,0,1],lh:[.77,.20,-.04],n:[1,.1,0],hd:[-1.0,0]},
+ {t:.64,...DROIT,hp:[0,.02,0],hr:[1.74,0,0],sp:[-.22,0,0],rh:[-.75,.18,-.02],w:[-1,.1,0],e:[0,0,1],lh:[.75,.18,-.02],n:[1,.1,0],hd:[-.8,0]},
+ {t:.79,tk:1,rf:[-.12,-.40,-.30],lf:[.12,-.34,-.40],fp:[.8,.8],hp:[0,-.04,0],hr:[2.75,0,0],sp:[.26,0,0],rh:[-.46,-.02,.22],lh:[.46,-.02,.22],hd:[-.3,0]},
+ {t:.92,tk:1,rf:[-.14,-.40,.24],lf:[.14,-.34,.05],fp:[.3,.3],hp:[0,-.16,0],hr:[4.25,0,0],sp:[.24,0,0],rh:[-.58,.10,.10],lh:[.58,.10,.10],hd:[-.4,0]},
+ {t:1,tk:1,rf:[-.14,-.44,.30],lf:[.14,-.40,.10],fp:[.3,.3],hp:[0,-.42,0],hr:[4.62,0,0],sp:[.20,0,0],rh:[-.60,.06,.06],lh:[.60,.06,.06],hd:[-.4,0]}]);
+// lancer du grappin : moulinet bas, puis le bras fouette vers le haut
+clip('lanceG','calme',{full:0,bt:.05},[{t:0},{t:.10,rh:[-.42,-.20,-.22],w:[-.2,-.9,-.3],lh:[.16,-.02,.34],sp:[-.05,-.55,-.06],hr:[0,-.35,0],hp:[0,-.10,-.03],lf:[.11,0,.26]},{t:.19,rh:[-.34,.34,-.12],w:[-.1,.6,-.7],lh:[.22,.10,.36],sp:[-.20,-.30,0],hr:[-.04,-.20,0],hp:[0,-.04,0],hd:[-.3,0],lf:[.11,0,.28]},{t:.28,rh:[-.08,.56,.34],w:[0,.7,.7],lh:[.28,-.10,.10],sp:[.02,.34,0],hr:[.02,.10,0],hp:[0,-.02,.06],hd:[-.45,0],lf:[.11,0,.30],rf:[-.13,.02,-.26],fp:[.7,0]},{t:.42,rh:[-.12,.50,.32],w:[0,.7,.7],lh:[.12,.36,.34],hd:[-.4,0]}]);
+// tirer sur la corde
+clip('tireG','lame',{full:1,bt:.06},[{t:0,rh:[-.08,.12,.52],lh:[.08,.08,.46],sp:[.20,.20,0],hp:[0,-.12,.06]},{t:.13,rh:[-.26,-.10,.02],lh:[.20,-.12,-.02],n:[.2,.4,.8],sp:[-.24,-.40,0],hr:[-.10,-.25,0],hp:[0,-.22,-.14],rf:[-.16,0,-.38],lf:[.13,0,.26]},{t:.34,rh:[-.28,-.12,.06],lh:[.20,-.12,.02],n:[.2,.4,.8],sp:[-.16,-.36,0],hr:[-.06,-.2,0],hp:[0,-.18,-.10],rf:[-.16,0,-.34],lf:[.13,0,.24]},{t:.52}]);
+// dague lancée de la main gauche ; fumigène jeté au sol
+clip('lanceD','lame',{hit:[.17],jet:1,full:0,bt:.04},[{t:0},{t:.09,lh:[.34,.30,-.16],n:[.2,.8,-.4],sp:[-.12,.62,0],hr:[0,.20,0],hp:[0,-.10,-.02]},{t:.17,lh:[.02,.24,.56],n:[-.1,.2,1],sp:[.22,-.42,0],hr:[.08,-.42,0],hp:[0,-.14,.10],lf:[.12,0,.40]},{t:.26,lh:[-.08,.04,.46],n:[-.3,-.2,.9],sp:[.28,-.52,0],hr:[.10,-.45,0],hp:[0,-.14,.10],lf:[.12,0,.40]},{t:.44}]);
+clip('jetteF','lame',{full:1,bt:.05},[{t:0},{t:.11,lh:[.18,.44,.06],n:[.2,.9,.2],sp:[-.14,.20,0],hp:[0,-.06,0],hd:[-.1,0]},{t:.22,lh:[.12,-.34,.40],n:[0,-.8,.5],sp:[.52,-.12,0],hr:[.20,-.20,0],hp:[0,-.26,.04],hd:[-.2,0]},{t:.34,lh:[.20,-.20,.30],sp:[.38,-.10,0],hr:[.14,-.20,0],hp:[0,-.22,.0],hd:[-.2,0]},{t:.50}]);

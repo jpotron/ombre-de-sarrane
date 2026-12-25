@@ -1,7 +1,7 @@
 // ============================================================
 // ARMES : sabre et dague du héros, épée des gardes, hallebarde, espadon
 // ============================================================
-const WOODC=[.46,.33,.21],IRONC=[.62,.64,.67],LAITON=[.80,.62,.32];const ARMES=['sabre','dague','epee','pique','espadon','fourreau'];
+const WOODC=[.46,.33,.21],IRONC=[.62,.64,.67],LAITON=[.80,.62,.32];const ARMES=['sabre','dague','epee','pique','espadon','fourreau','corde','crochet'];
 function weaponGeos(){const O={},wrap=(G,y0,y1,r,n=5,c=[.24,.15,.09])=>{for(let i=0;i<n;i++){const y=lerp(y0,y1,(i+.5)/n),h=(y1-y0)/n*.46;G.tube([[[0,y-h,0],r],[[0,y,0],r*1.12],[[0,y+h,0],r]],8,c,MAT.LEATHER,.9,false)}};
   const courbe=(y,L,k)=>-k*pow(clamp((y-.1)/L),2); // le dos de la lame recule vers la pointe
   {const G=new Geo(),L=.76,N=14;G.tube([[[0,-.085,.004],.015],[[0,.075,0],.0145]],8,[.18,.13,.10],MAT.LEATHER);wrap(G,-.08,.07,.0150,6,[.50,.27,.16]);G.box([0,.092,0],[.013,.012,.058],LAITON,MAT.GOLD);G.tube([[[0,-.095,.002],.018],[[0,-.112,.002],.021],[[0,-.125,.002],.010]],8,LAITON,MAT.GOLD);
@@ -18,4 +18,6 @@ function weaponGeos(){const O={},wrap=(G,y0,y1,r,n=5,c=[.24,.15,.09])=>{for(let 
   {const G=new Geo();G.tube([[[0,-.42,0],.019],[[0,.10,0],.0175]],8,[.20,.14,.10],MAT.LEATHER);wrap(G,-.40,.08,.0185,12);G.box([0,.125,0],[.018,.016,.16],[.45,.43,.42],MAT.IRON);G.tube([[[0,-.43,0],.024],[[0,-.47,0],.030],[[0,-.50,0],.014]],8,LAITON,MAT.GOLD);
    G.blade([[0,1.30],[-.022,1.20],[-.034,.90],[-.040,.40],[-.042,.14],[.042,.14],[.040,.40],[.034,.90],[.022,1.20]].reverse(),z=>lerp(.0075,.0012,clamp(abs(z)/.040)),[.60,.62,.66],MAT.IRON);O.espadon=G}
   {const G=new Geo(),L=.78,r=[];for(let i=0;i<=8;i++){const y=.10+L*i/8;r.push([[0,y,courbe(y,L,.115)],lerp(.027,.016,i/8)])}G.tube(r,8,[.26,.18,.13],MAT.LEATHER);G.tube([[[0,.095,0],.030],[[0,.14,0],.030]],8,LAITON,MAT.GOLD);G.tube([[[0,.80,courbe(.8,L,.115)],.021],[[0,.89,courbe(.89,L,.115)],.012]],8,LAITON,MAT.GOLD);O.fourreau=G}
+  {const G=new Geo();G.tube([[[0,0,0],.013],[[0,1,0],.013]],6,[.62,.50,.34],MAT.CLOTH2,1,false);O.corde=G}
+  {const G=new Geo(),f=[.46,.47,.50];G.tube([[[0,-.16,0],.013],[[0,.02,0],.013]],7,f,MAT.IRON);G.tube([[[0,-.17,0],.022],[[0,-.145,0],.022]],8,f,MAT.IRON);for(let k=0;k<3;k++){const a=k*TAU/3,c=cos(a),s=sin(a),P=(r,y)=>[c*r,y,s*r];G.tube([[P(0,.0),.011],[P(.045,.055),.011],[P(.095,.045),.010],[P(.120,-.005),.008],[P(.118,-.045),.002]],6,f,MAT.IRON)}O.crochet=G}
   return O}

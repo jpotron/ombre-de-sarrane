@@ -21,8 +21,8 @@ class Etre{
     const br=sin(this.t*2.1+this.seed*9);T[6]+=.020*br;T[21]+=.006*br;T[12]+=.006*br;T[1]+=.004*br;
     const c=cos(this.yaw),s=sin(this.yaw),lx=this.vx*c-this.vz*s,lz=this.vx*s+this.vz*c,sol=this.mode==='sol';this.lvx=damp(this.lvx,sol?lx:0,14,dt);this.lvz=damp(this.lvz,sol?lz:0,14,dt);this.lspd=hypot(this.lvx,this.lvz);
     const wk=sol?smooth(.15,1.0,this.lspd):0,tq=sol&&abs(this.turn)>2&&this.lspd<.6?min(1,abs(this.turn)/5)*.6:0;
-    this.phase=(this.phase+dt/lerp(1.02,.56,clamp((this.lspd-.8)/5.4))*(wk>.01?1:tq?1.2:0))%1;
-    if(wk>.01){locomotion(T,this,wk);const run=smooth(2.4,5.5,this.lspd),q=sin(this.phase*TAU);if(!this.sorti&&run>0){T[13]-=.17*q*run;T[12]+=.05*abs(q)*run;T[22]+=.17*q*run;T[21]+=.05*abs(q)*run;T[7]-=.10*q*run}T[3]+=.05*run;T[5]-=clamp(this.turn*.035,-.22,.22)*run}
+    this.phase=(this.phase+dt/pasT(this.lspd)*(wk>.01?1:tq?1.2:0))%1;
+    if(wk>.01){locomotion(T,this,wk);T[5]-=clamp(this.turn*.035,-.22,.22)*smooth(2.4,5.5,this.lspd)}
     else if(tq){const a=this.phase*TAU;T[27]+=max(0,sin(a))*.10*tq;T[30]+=max(0,-sin(a))*.10*tq}
     this.eqv=damp(this.eqv||0,this.equi&&sol?1:0,8,dt);if(this.eqv>.01){const k=this.eqv,o=sin(this.t*2.3)*.06;const S_=(i,v)=>T[i]=lerp(T[i],v,k);S_(11,-.52);S_(12,.16+o);S_(13,.04);S_(20,.52);S_(21,.16-o);S_(22,.04);T[26]=lerp(T[26],T[26]*.1,k);T[29]=lerp(T[29],T[29]*.1,k);T[5]+=o*.5*k;T[8]-=o*k}
     const g=this.gw;if(g>.01){const G_=this.deux?GP:GQ;for(const i of[1,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25])T[i]=lerp(T[i],G_[i]+(i===21?.012*br:0),g)}
@@ -52,7 +52,7 @@ function pushRigid(kind,p,Y,Z,s,blood=0,flash=0,seed=.5){const I=R.rigid[kind],o
 let L0N=0;
 function dessine(e,cam){const d=hypot(e.x-cam.x,e.y-cam.y,e.z-cam.z),Q=R.Q;let l=d<Q.lod[0]?0:d<Q.lod[1]?1:2;if(e===G.P)l=0;else if(l===0&&L0N>=Q.l0)l=1;else if(l===0)L0N++;
   const w=I=>{const o=I.push();if(o<0)return;const a=I.d;a[o]=e.x;a[o+1]=e.y+e.h;a[o+2]=e.z;a[o+3]=e.vyaw;a[o+4]=e.row;a[o+5]=e.scale;a[o+6]=e.blood*BL.k;a[o+7]=clamp(e.flash,0,3)+(e.camp===1&&!e.dead?10:0);a[o+8]=e.tint[0];a[o+9]=e.tint[1];a[o+10]=e.tint[2];a[o+11]=e.seed};
-  if(!e.cache)w(R.chars[e.arch][l]);if(d<30)w(R.shad[e.arch]);if(e.cache&&e!==G.P)return;const K=e.K,J=K.J,s=e.scale,H=K.H;
+  if(!e.cache)w(R.chars[e.arch][l]);if(d<30)w(R.shad[e.arch]);if(e.cache)return;const K=e.K,J=K.J,s=e.scale,H=K.H;
   const hp=(x,y,z)=>e.pt(J[0]+H[0]*x+H[1]*y+H[2]*z,J[1]+H[3]*x+H[4]*y+H[5]*z,J[2]+H[6]*x+H[7]*y+H[8]*z),hv=(x,y,z)=>e.dir(H[0]*x+H[1]*y+H[2]*z,H[3]*x+H[4]*y+H[5]*z,H[6]*x+H[7]*y+H[8]*z);
   if(e.arme==='sabre'){const p=hp(.185,.02,.10),Y=unit(hv(.14,-.76,-.58)),Z=hv(0,-.7,.6);pushRigid('fourreau',p,Y,Z,s);if(!e.sorti)pushRigid('sabre',p,Y,Z,s,0,0,e.seed);if(!e.sorti)pushRigid('dague',hp(-.10,.05,-.155),unit(hv(.95,-.25,-.1)),hv(0,0,-1),s,0,0,e.seed)}
   if(e.arme&&(e.sorti||e.arme==='pique')&&!e.lache){const p=e.joint(10),Y=e.dir(K.w[0],K.w[1],K.w[2]),Z=e.dir(K.e[0],K.e[1],K.e[2]);pushRigid(e.arme,p,Y,Z,s,e.bw,e.eclat||0,e.seed);e.wpos=p;e.wdir=Y;if(e.deux){const q=e.joint(7),Y2=e.dir(K.n[0],K.n[1],K.n[2]);pushRigid('dague',q,Y2,e.dir(K.C[2],K.C[5]-.3,K.C[8]),s,e.bw,0,e.seed);e.wpo2=q;e.wdi2=Y2}}

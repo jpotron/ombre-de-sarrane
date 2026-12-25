@@ -7,11 +7,11 @@ const TACHES=[];function tache(x,y,z,s,nx=0,ny=1,nz=0){if(BL.k<=0||s<.01)return;
 function penteEn(x,z,y){const e=.22,a=haut(x-e,z,y+.4),b=haut(x+e,z,y+.4),c=haut(x,z-e,y+.4),d=haut(x,z+e,y+.4);return unit([clamp(a-b,-.4,.4),2*e,clamp(c-d,-.4,.4)])}
 function tacheSol(x,z,y,s){const h=haut(x,z,y+.3);if(h<y-6||h<-1.5)return;const n=penteEn(x,z,h);tache(x,h,z,s,...n)}
 function partsTick(dt){const a=PA;for(let i=0;i<PN;i++){const o=i*11,t=a[o+9];a[o+6]+=dt;let dead=a[o+6]>=a[o+7];
-    if(t===0||t===4||t===3||t===6)a[o+4]-=(t===3?7:9.8)*dt;else if(t===7)a[o+4]+=0;else{const k=exp(-2.4*dt);a[o+3]*=k;a[o+4]*=k;a[o+5]*=k}
+    if(t===0||t===4||t===3||t===6)a[o+4]-=(t===3?7:9.8)*dt;else if(t===8){a[o+4]-=6*dt;const k=exp(-2.6*dt);a[o+3]*=k;a[o+4]*=k;a[o+5]*=k}else if(t===7)a[o+4]+=0;else{const k=exp(-2.4*dt);a[o+3]*=k;a[o+4]*=k;a[o+5]*=k}
     a[o]+=a[o+3]*dt;a[o+1]+=a[o+4]*dt;a[o+2]+=a[o+5]*dt;
     if((t===0||t===4)&&a[o+4]<0){const g=haut(a[o],a[o+2],a[o+1]+.35);if(a[o+1]<g+.015){if(t===0){if(rnd()<.5)tacheSol(a[o],a[o+2],g,rnd(4,11)*a[o+8]);dead=true}else{a[o+1]=g+.02;a[o+3]*=.4;a[o+4]=abs(a[o+4])*.3;a[o+5]*=.4}}}
     if(dead){PN--;if(i<PN){a.copyWithin(o,PN*11,PN*11+11);i--}}}
-  R.parts.n=0;const d=R.parts.d;for(let i=0;i<PN;i++){const o=i*11,q=R.parts.push();if(q<0)break;const t=a[o+9],l=min(a[o+6]/a[o+7],.995);d[q]=a[o];d[q+1]=a[o+1];d[q+2]=a[o+2];d[q+3]=a[o+8]*(t===1||t===2||t===5?1+l*2.2:1);if(t===0||t===3||t===4||t===7){d[q+4]=a[o+3];d[q+5]=a[o+4];d[q+6]=a[o+5]}else{d[q+4]=a[o+10];d[q+5]=0;d[q+6]=0}d[q+7]=t+l}
+  R.parts.n=0;const d=R.parts.d;for(let i=0;i<PN;i++){const o=i*11,q=R.parts.push();if(q<0)break;const t=a[o+9],l=min(a[o+6]/a[o+7],.995);d[q]=a[o];d[q+1]=a[o+1];d[q+2]=a[o+2];d[q+3]=a[o+8]*(t===1||t===2||t===5?1+l*2.2:t===9?.7+pow(l,.4)*1.7:1);if(t===0||t===3||t===4||t===7||t===8){d[q+4]=a[o+3];d[q+5]=a[o+4];d[q+6]=a[o+5]}else{d[q+4]=a[o+10];d[q+5]=0;d[q+6]=0}d[q+7]=t+l}
   R.taches.n=0;const D=R.taches.d;for(const t of TACHES){const q=R.taches.push();if(q<0)break;D[q]=t.x;D[q+1]=t.y;D[q+2]=t.z;D[q+3]=t.s;D[q+4]=t.n[0];D[q+5]=t.n[1];D[q+6]=t.n[2];D[q+7]=t.k+100}}
 function saigne(x,y,z,dx,dz,n,pw=1){if(BL.k<=0)return;n=n*1.6*BL.k|0;const c=G.cam,f=(c.x-x)**2+(c.y-y)**2+(c.z-z)**2;if(f>500)n=n*.3|0;
   for(let i=0;i<n;i++){const s=rnd(.5,1)*pw,a=rnd(-.8,.8),k=cos(a),q=sin(a);part(0,x+rnd(-.05,.05),y+rnd(-.07,.07),z+rnd(-.05,.05),(dx*k-dz*q)*s*rnd(1,4.6)+rnd(-.5,.5),rnd(.4,3.6)*s,(dz*k+dx*q)*s*rnd(1,4.6)+rnd(-.5,.5),1.6,rnd(.0028,.0090)*(1+.25*pw))}

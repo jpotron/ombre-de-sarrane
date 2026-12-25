@@ -1,7 +1,7 @@
 @echo off
 rem Publie Ombre de Sarrane (site GitHub Pages et APK), puis le catalogue Mes jeux. V = version de l'APK. Suivi dans publication-journal.txt.
 setlocal
-set V=1.2
+set V=1.3
 set "R=jpotron/ombre-de-sarrane"
 cd /d "%~dp0" || exit /b 1
 set "J=%~dp0publication-journal.txt"

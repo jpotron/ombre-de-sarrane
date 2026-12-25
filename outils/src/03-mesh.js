@@ -184,7 +184,7 @@ function warrior(o){ // o : description de l'archétype -> primitives {corps, t�
   H(cap([0,1.745,.088],[0,1.735,.092],.03,.025),MAT.SKIN,skc,.03);
   for(const s of[1,-1]){H(ell([s*.044,1.69,.068],[.022,.018,.024]),MAT.SKIN,skc,.025);H(cap([s*.012,1.734,.097],[s*.050,1.733,.078],.0125,.010),MAT.SKIN,skc,.012);H(ell([s*.081,1.70,-.002],[.010,.030,.019]),MAT.SKIN,skc,.008)}
   H(cap([0,1.722,.098],[0,1.682,.120],.0095,.0150),MAT.SKIN,skc,.014);for(const s of[1,-1])H(ell([s*.012,1.679,.108],[.010,.008,.011]),MAT.SKIN,skc,.008);
-  for(const s of[1,-1]){head.push({f:ell([s*.031,1.713,.106],[.020,.0125,.018]),sub:1,k:.014});H(ell([s*.031,1.712,.0800],[.0135,.0105,.0135]),MAT.EYE,[.5,.47,.43],.003,.0012);H(ell([s*.031,1.7215,.0835],[.0185,.0075,.0145]),MAT.SKIN,skc,.006)}
+  for(const s of[1,-1]){head.push({f:ell([s*.031,1.713,.106],[.020,.0125,.018]),sub:1,k:.014});H(ell([s*.031,1.712,o.capuche?.0845:.0800],[.0135,.0105,.0135]),MAT.EYE,[.5,.47,.43],.003,.0012);H(ell([s*.031,1.7215,.0835],[.0185,.0075,.0145]),MAT.SKIN,skc,.006)}
   H(cap([0,1.62,.0],[0,1.45,-.012],.057,.066),o.aventail?MAT.MAIL:MAT.SKIN,o.aventail||SKINC,.03,0,mix2(BN.che,BN.nec,1.46,1.56));
   const hn=(x,y,z)=>.005*sin(x*190+y*22)*sin(z*150+y*14)+.004*sin(x*95+z*83);
   const hc=(x,y,z)=>{const e=.72+.45*(.5+.5*sin(x*160+z*140+y*12));return[HAIRC[0]*e,HAIRC[1]*e,HAIRC[2]*e]};
@@ -215,8 +215,16 @@ function warrior(o){ // o : description de l'archétype -> primitives {corps, t�
   // --- coiffes et étoffes propres à Sarrane ---
   if(o.queue){hr(cap([0,1.765,-.105],[0,1.70,-.150],.026,.034),.02);hr(cap([0,1.70,-.150],[0,1.585,-.165],.032,.010),.02);H(band(.028,.026,1.752,.010,.006,-.5,-.118),MAT.LEATHER,[.55,.30,.18],.003,.006)}
   if(o.masque)H((x,y,z)=>{const e=ell([0,1.652,.044],[.066,.062,.072])(x,y,z);return max(max(abs(e)-.0065,y-1.694+.35*abs(x)*.4-(z>.09?.006:0)),.0-z)},MAT.CLOTH2,o.masque,.004,.006);
+  // capuche ronde, posée sur l'arrière du crâne, qui descend se perdre sous l'écharpe
+  if(o.capuche){const c=o.capuche,E1=ell([0,1.742,.002],[.120,.133,.158]),E2=ell([0,1.60,-.022],[.116,.155,.118]),PT=cap([0,1.785,-.085],[0,1.625,-.150],.080,.045),pli=(x,y,z)=>.0055*sin(y*46+abs(x)*60+z*22)*smooth(.03,-.08,z)+.0030*sin(atan2(x,z)*11+y*17)+.004*sin(y*30-abs(x)*50)*smooth(1.70,1.58,y);
+    const vol=(x,y,z)=>{const a=E1(x,y,z),q=E2(x,y,z),t=PT(x,y,z),s1=.05,h=max(s1-abs(a-q),0)/s1,m=min(a,q)-h*h*s1*.25,k=max(.05-abs(m-t),0)/.05;return min(m,t)-k*k*.05*.25+pli(x,y,z)};
+    // ouverture du visage : un ovale taillé dans l'étoffe, un peu avancé au front
+    const ouv=(x,y,z)=>(hypot(x/(.082+.010*smooth(1.74,1.60,y)),(y-1.690)/(y>1.690?.092:.150))-1)*.082,av=(x,y,z)=>max(ouv(x,y,z),.028+.20*max(0,y-1.77)-z),col=(x,y,z)=>{const r=abs(ouv(x,y,z)),bord=z>.03&&r<.013?1:0,k=(vol(x,y,z)<-.001?.42:1)*(.90+.12*sin(x*90+y*40)*sin(z*70));return bord?[c[0]*1.42,c[1]*1.36,c[2]*1.32]:[c[0]*k,c[1]*k,c[2]*k]};
+    const os=mix2(BN.che,BN.hea,1.50,1.63),fn=(x,y,z)=>max(max(max(vol(x,y,z)-.0085,-(vol(x,y,z)+.0085)),-av(x,y,z)),1.505-y);fn.plein=(x,y,z)=>max(max(vol(x,y,z)-.0085,-max(av(x,y,z),.05-z)),1.505-y);H(fn,MAT.CLOTH2,col,.004,.010,os);
+    // ourlet épais autour du visage
+    const our=(x,y,z)=>{const v=vol(x,y,z),q=max(ouv(x,y,z),.030+.20*max(0,y-1.77)-z);return hypot(v,q)-.0088};H((x,y,z)=>z>.0?max(our(x,y,z),1.54-y):9,MAT.CLOTH2,[c[0]*1.42,c[1]*1.36,c[2]*1.32],.006,.012,os)}
   if(o.echarpe){const c=o.echarpe,w=(x,y,z)=>.004*sin(atan2(x,z)*9+y*60)+.003*sin(atan2(x,z)*17);
-    for(const[y,rx,rz,h,ti]of[[1.535,.092,.090,.022,.22],[1.500,.108,.102,.024,-.12],[1.572,.080,.080,.016,.10]])H((x,yy,z)=>{const k=hypot(x/rx,(z+.004)/rz),dr=(k-1)*min(rx,rz),dy=yy-y-ti*z;return hypot(dr,dy*.72)-h*.86+w(x,yy,z)},MAT.CLOTH2,c,.010,.004,BN.che);
+    for(const[y,rx,rz,h,ti]of[[1.535,.092,.090,.022,.22],[1.500,.108,.102,.024,-.12],[1.572,.080,.080,.016,.10]])H((x,yy,z)=>{const k=hypot(x/rx,(z+.004)/rz),dr=(k-1)*min(rx,rz),dy=yy-y-ti*z;return hypot(dr,dy*.52)-h*.92+w(x,yy,z)},MAT.CLOTH2,c,.010,.004,BN.che);
     H(ell([.055,1.505,.085],[.030,.026,.024]),MAT.CLOTH2,c,.012,.004,BN.che)}
   if(o.coiffe){const c=o.coiffe;H((x,y,z)=>{const e=ell([0,1.745,-.020],[.099,.108,.114])(x,y,z)+.003*sin(x*70+z*40);return max(e,z-.060-(y-1.76)*.55)},MAT.CLOTH2,c,.010,.006);if(o.fichu){H(cap([0,1.66,-.085],[0,1.50,-.115],.075,.095),MAT.CLOTH2,c,.05,.004,mix2(BN.che,BN.hea,1.5,1.64));H(ell([0,1.61,.066],[.022,.018,.016]),MAT.CLOTH2,c,.012,.006)}}
   if(o.epaule){const c=o.epaule,s=1;for(let i=0;i<3;i++){const q=ell([s*(.208+i*.022),1.462-i*.035,-.008],[.098,.080,.100]),fn=(x,y,z)=>max(abs(q(x,y,z))-.0075,(y-1.462+i*.035)*-1-.018+(s*x-.2)*.4);fn.plein=(x,y,z)=>max(q(x,y,z)-.0075,(y-1.462+i*.035)*-1-.018+(s*x-.2)*.4);add(acc,fn,o.epM??MAT.LEATHER,c,()=>[[BN.clL,.45],[BN.uaL,.55]],.006,.008)}}
@@ -246,7 +254,7 @@ function coiffes(G,o,lod){const S=lod?10:26;if(o.chapel){const c=o.chapel,d=c.ma
 const pleins=L=>L.map(p=>p.f.plein?{...p,f:p.f.plein}:p);
 const STEEL=[.66,.68,.72],DARKM=[.42,.43,.46];
 const ARCH=[
- {name:'heros',torso:{m:MAT.LEATHER,c:[.40,.30,.23],t:.010},sleeve:{m:MAT.CLOTH2,c:[.80,.77,.70],t:.018},skirt:{m:MAT.CLOTH,c:[.9,.9,.9],y:.70,r:.0},skirt2:{m:MAT.LEATHER,c:[.34,.25,.19],y:.84,r:.012},bracer:[.42,.29,.20],legs:[.31,.31,.34],wraps:[.31,.31,.34],boots:[.33,.23,.16],revers:[.46,.33,.23],bh:.42,belt:[.30,.20,.14],strap:[.36,.25,.17],hair:'court',queue:1,face:[.76,.62,.54],masque:[.27,.33,.37],echarpe:[.76,.45,.29],sash:[.76,.45,.29],epaule:[.36,.26,.19],foreM:MAT.CLOTH2,foreC:[.80,.77,.70],neckM:MAT.CLOTH2,neckC:[.76,.45,.29],glove:[.30,.21,.15],bulk:.99,pans:1,fin:.0165},
+ {name:'heros',torso:{m:MAT.LEATHER,c:[.40,.30,.23],t:.010},sleeve:{m:MAT.CLOTH2,c:[.80,.77,.70],t:.018},skirt:{m:MAT.CLOTH,c:[.9,.9,.9],y:.70,r:.0},skirt2:{m:MAT.LEATHER,c:[.34,.25,.19],y:.84,r:.012},bracer:[.42,.29,.20],legs:[.31,.31,.34],wraps:[.31,.31,.34],boots:[.33,.23,.16],revers:[.46,.33,.23],bh:.42,belt:[.30,.20,.14],strap:[.36,.25,.17],hair:'court',capuche:[.215,.305,.345],face:[.76,.62,.54],masque:[.27,.33,.37],echarpe:[.76,.45,.29],sash:[.76,.45,.29],epaule:[.36,.26,.19],foreM:MAT.CLOTH2,foreC:[.80,.77,.70],neckM:MAT.CLOTH2,neckC:[.76,.45,.29],glove:[.30,.21,.15],bulk:.99,pans:1,fin:.0165},
  {name:'garde',torso:{m:MAT.CLOTH,c:[.9,.9,.9],t:.020},sleeve:{m:MAT.CLOTH,c:[.85,.85,.85],t:.016},skirt:{m:MAT.CLOTH,c:[.85,.85,.85],y:.66,r:.012},bracer:[.32,.23,.16],legs:[.62,.57,.48],wraps:[.62,.57,.48],boots:[.24,.17,.13],bh:.36,belt:[.28,.19,.13],strap:[.70,.64,.52],hair:'court',beard:.07,chapel:[.62,.64,.67],foreM:MAT.CLOTH,foreC:[.75,.75,.75],neckM:MAT.MAIL,neckC:STEEL,bulk:1.03,glove:[.26,.19,.14]},
  {name:'cuirassier',torso:{m:MAT.CLOTH,c:[.8,.8,.8],t:.012},sleeve:{m:MAT.MAIL,c:STEEL,t:.014,hem:1},skirt:{m:MAT.CLOTH,c:[.8,.8,.8],y:.64,r:.016},bracer:[.28,.20,.14],legs:[.30,.29,.29],wraps:[.30,.29,.29],boots:[.20,.15,.12],bh:.42,belt:[.24,.17,.12],hair:'court',beard:.05,chapel:[.52,.54,.58],plastron:[.60,.62,.66],epaule:[.58,.60,.64],epM:MAT.IRON,foreM:MAT.CLOTH,foreC:[.7,.7,.7],neckM:MAT.MAIL,neckC:STEEL,bulk:1.08,glove:[.22,.16,.12]},
  {name:'capitaine',torso:{m:MAT.CLOTH,c:[.92,.92,.92],t:.016},sleeve:{m:MAT.CLOTH,c:[.88,.88,.88],t:.022},skirt:{m:MAT.CLOTH,c:[.88,.88,.88],y:.50,r:.03},bracer:[.62,.48,.26],legs:[.26,.24,.25],wraps:[.26,.24,.25],boots:[.18,.13,.11],revers:[.40,.28,.20],bh:.46,belt:[.62,.48,.26],strap:[.70,.56,.32],hair:'long',beard:.09,feutre:[.24,.20,.20],ruban:[.80,.64,.34],plume:[.90,.86,.78],foreM:MAT.CLOTH,foreC:[.8,.8,.8],neckM:MAT.CLOTH2,neckC:[.88,.84,.76],cape:{y:.82,c:[.7,.7,.7]},sash:[.80,.64,.34],bulk:1.04,glove:[.55,.45,.34]},
@@ -262,6 +270,6 @@ function* buildWarrior(a){ // trois niveaux de détail par personnage
    for(const s of[1,-1])G.sculpt(w.hand.filter(p=>p.f(s*H,hy,-.01)<.12),[s*H-.095,hy-.075,-.085],[s*H+.095,hy+.085,.07],.0125);
    if(a.cape)capeSheet(G,a.cape,0);if(a.pans)scarfSheet(G,a,0);coiffes(G,a,0);out.push(G);yield}
   {const G=new Geo();G.sculpt(w.body.concat(pleins(w.acc),w.hand.filter((p,i)=>i%11===0)),[-.72,.0,-.34],[.72,1.68,.34],.037,.03);
-   G.sculpt(w.head,[-.17,1.42,-.29],[.17,1.97,.26],.0245,.02);if(a.cape)capeSheet(G,a.cape,1);if(a.pans)scarfSheet(G,a,1);coiffes(G,a,1);out.push(G);yield}
-  {const G=new Geo();G.sculpt(w.body.concat(pleins(w.acc),w.head.filter(p=>!p.sub),w.hand.filter((p,i)=>i%11===0)),[-.74,.0,-.36],[.74,1.99,.36],.066,.04);if(a.cape)capeSheet(G,a.cape,1);coiffes(G,a,1);out.push(G);yield}
+   G.sculpt(pleins(w.head),[-.17,1.42,-.29],[.17,1.97,.26],.0245,.02);if(a.cape)capeSheet(G,a.cape,1);if(a.pans)scarfSheet(G,a,1);coiffes(G,a,1);out.push(G);yield}
+  {const G=new Geo();G.sculpt(w.body.concat(pleins(w.acc),pleins(w.head).filter(p=>!p.sub),w.hand.filter((p,i)=>i%11===0)),[-.74,.0,-.36],[.74,1.99,.36],.066,.04);if(a.cape)capeSheet(G,a.cape,1);coiffes(G,a,1);out.push(G);yield}
   return out}
