@@ -4,7 +4,7 @@
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>{const l=hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l]};
 const D2=(a,b)=>hypot(a.x-b.x,a.z-b.z),D3=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z),ANG=(a,b)=>atan2(b.x-a.x,b.z-a.z);
-let UID=0;const _T=new Float32Array(NP),_C=new Float32Array(NP),FEET=[26,27,28,29,30,31,32,33],GP=pose(BASES.lame,PARADE),GQ=pose(BASES.sword,PIQ);
+let UID=0;const _T=new Float32Array(NP),_C=new Float32Array(NP),FEET=[26,27,28,29,30,31,32,33],GPAR=pose(BASES.lame,PARADE),GQ=pose(BASES.sword,PIQ);
 class Etre{
   constructor(arch,row){this.id=++UID;this.arch=arch;this.row=row;this.K=mk();this.P=new Float32Array(NP);this.P0=new Float32Array(NP);this.bs=new Float32Array(REST_P);
     this.x=this.y=this.z=0;this.h=0;this.vx=this.vy=this.vz=0;this.kx=this.kz=0;this.yaw=0;this.vyaw=0;this.turn=0;this.scale=1;this.mode='sol';this.base=BASES.calme;this.bk=13;
@@ -25,7 +25,7 @@ class Etre{
     if(wk>.01){locomotion(T,this,wk);T[5]-=clamp(this.turn*.035,-.22,.22)*smooth(2.4,5.5,this.lspd)}
     else if(tq){const a=this.phase*TAU;T[27]+=max(0,sin(a))*.10*tq;T[30]+=max(0,-sin(a))*.10*tq}
     this.eqv=damp(this.eqv||0,this.equi&&sol?1:0,8,dt);if(this.eqv>.01){const k=this.eqv,o=sin(this.t*2.3)*.06;const S_=(i,v)=>T[i]=lerp(T[i],v,k);S_(11,-.52);S_(12,.16+o);S_(13,.04);S_(20,.52);S_(21,.16-o);S_(22,.04);T[26]=lerp(T[26],T[26]*.1,k);T[29]=lerp(T[29],T[29]*.1,k);T[5]+=o*.5*k;T[8]-=o*k}
-    const g=this.gw;if(g>.01){const G_=this.deux?GP:GQ;for(const i of[1,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25])T[i]=lerp(T[i],G_[i]+(i===21?.012*br:0),g)}
+    const g=this.gw;if(g>.01){const G_=this.deux?GPAR:GQ;for(const i of[1,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25])T[i]=lerp(T[i],G_[i]+(i===21?.012*br:0),g)}
     let roll=0;
     if(this.clip){const C=_C,cl=this.clip;let t=this.ct;if(cl.loop)t%=cl.d;sample(C,cl,t);if(!cl.full){const w=(cl.lunge?smooth(cl.d*.62,cl.d,this.ct):1)*wk;for(const i of FEET)C[i]=lerp(C[i],T[i],w);C[1]=lerp(C[1],min(C[1],T[1]),w)}T.set(C);
       if(cl.roll){const u=clamp((this.ct-cl.roll[0])/(cl.roll[1]-cl.roll[0]));roll=(u*u*(3-2*u)*.4+u*.6)*TAU;if(this.ct>=cl.roll[1])roll=0}

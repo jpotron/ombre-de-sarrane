@@ -45,19 +45,20 @@ function mul3(o,a,b){for(let r=0;r<9;r+=3){const x=a[r],y=a[r+1],z=a[r+2];o[r]=x
 // 2. WEBGL2 : PROGRAMMES, TEXTURES, CIBLES
 // ============================================================
 const cv=$('#c');
-const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
-const GLX={progs:[],calls:0,tris:0};
+let GP=null;try{GP=new GPU(cv)}catch(e){} // outils du moteur commun
+const gl=GP&&GP.gl;
+const GLX={progs:[],calls:0,tris:0,defs:''};
 
 // Constantes d'image partagées par tous les shaders
 const FRAME=`layout(std140) uniform Frame{
- mat4 uVP; mat4 uSVP; mat4 uIVP; mat4 uCVP;
+ mat4 uVP; mat4 uVPA; mat4 uIVP; // image en cours, image précédente, inverse
  vec4 uCam;   // xyz caméra, w temps
- vec4 uSun;   // direction du soleil (ou de la lune), w texel de l'ombre proche
+ vec4 uSun;   // direction du soleil (ou de la lune), w 0 : vrai coucher de soleil, 1 : vrais nuages éclairés par nous
  vec4 uSunC;  // couleur, w exposition
  vec4 uSky;   // ambiance du ciel, w densité du brouillard
  vec4 uGnd;   // ambiance du sol, w humidité
  vec4 uFogC;  // couleur de brume, w diffusion
- vec4 uWind;  // xz direction, y force, w texel de l'ombre de la ville
+ vec4 uWind;  // xz direction, y force
  vec4 uZen;   // zénith, w couverture nuageuse
  vec4 uGlow;  // lueur d'horizon rgb, w intensité
  vec4 uPush[8]; // pieds des personnages : ombre de contact
@@ -69,6 +70,9 @@ const FRAME=`layout(std140) uniform Frame{
 const HEAD=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2D;precision highp sampler3D;
 ${FRAME}
+#define uSol uSun.xyz
+#define PLI .5
+float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 fireL(vec3 p,vec3 N){vec3 c=vec3(0);
 #ifdef LOWQ
  for(int i=0;i<2;i++){
@@ -78,68 +82,71 @@ vec3 fireL(vec3 p,vec3 N){vec3 c=vec3(0);
   vec3 d=uFire[i].xyz-p;float q=dot(d,d);c+=uFire[i].w*max(dot(N,d)*inversesqrt(q+.01)*.7+.3,0.)/(1.+q*.55)*smoothstep(110.,20.,q);}
  return c*vec3(1.9,.92,.34);}
 `;
-const LIGHT=`
-uniform sampler2DShadow uShadow;uniform sampler2DShadow uShS;uniform sampler3D uGI;
+const LIGHT=OMBRES+`
+uniform sampler3D uGI;uniform samplerCube uEnv; // lumière indirecte de la ville ; ciel, mer et côte tout autour, de net à très flou
+vec3 autour(vec3 d,float ro){return textureLod(uEnv,d,ro*6.).rgb*(1.+uStorm.x*1.2);}
+vec3 depl(vec3 c){return c/max(1.-PLI*max(c.r,max(c.g,c.b)),.016)/uSunC.w;}
+// reflet des lanternes sur ce qui est mouillé ou en métal
+vec3 fireS(vec3 p,vec3 N,vec3 V,float ro){
+#ifdef LOWQ
+ return vec3(0.);
+#else
+ vec3 R=reflect(V,N),c=vec3(0);float e=2./max(ro*ro*ro*ro,.0004);
+ for(int i=0;i<4;i++){vec3 d=uFire[i].xyz-p;float q=dot(d,d);float s=max(dot(R,d)*inversesqrt(q+.01),0.);c+=uFire[i].w*min(exp2((s-1.)*e*.72)*(e+2.)*.16,30.)/(1.+q*.30)*smoothstep(110.,20.,q);}
+ return c*vec3(1.9,.92,.34)*.35;
+#endif
+}
 vec3 skyCol(vec3 d){
  float s=max(dot(d,uSun.xyz),0.),y=max(d.y,0.);
  vec3 c=mix(uFogC.rgb,uZen.rgb,1.-exp(-y*3.4));
  c+=uSunC.rgb*(pow(s,5.)*.050+pow(s,42.)*.15);
  c+=uGlow.rgb*uGlow.w*exp(-y*6.)*(.5+.5*max(dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.));
  return c;}
-float shDyn(vec3 q){
- vec4 s=uSVP*vec4(q,1.);vec3 c=s.xyz*.5+.5;vec2 e=abs(s.xy);float edge=smoothstep(.84,.98,max(e.x,e.y));
- if(edge>=1.||c.z>1.)return 1.;float t=uSun.w;
-#ifdef LOWQ
- float v=texture(uShadow,c);
-#else
- float v=.25*(texture(uShadow,c+vec3(-.6*t,-1.3*t,0.))+texture(uShadow,c+vec3(1.3*t,-.6*t,0.))+texture(uShadow,c+vec3(.6*t,1.3*t,0.))+texture(uShadow,c+vec3(-1.3*t,.6*t,0.)));
-#endif
- return mix(v,1.,edge);}
-float shVille(vec3 q){
- vec4 s=uCVP*vec4(q,1.);vec3 c=s.xyz*.5+.5;vec2 e=abs(s.xy);if(max(e.x,e.y)>.995||c.z>1.)return 1.;float t=uWind.w;
-#ifdef LOWQ
- return texture(uShS,c);
-#else
- return .2*(texture(uShS,c)+texture(uShS,c+vec3(-.7*t,-1.4*t,0.))+texture(uShS,c+vec3(1.4*t,-.7*t,0.))+texture(uShS,c+vec3(.7*t,1.4*t,0.))+texture(uShS,c+vec3(-1.4*t,.7*t,0.)));
-#endif
-}
-float shadow(vec3 wp,vec3 N){vec3 q=wp+N*.05+uSun.xyz*.03;float v=shVille(q);if(v>.003)v*=shDyn(wp+N*.03+uSun.xyz*.02);return v;}
+float shadow(vec3 wp,vec3 N){return ombreL(wp,N,gl_FragCoord.xy,1.);}
+float shVille(vec3 q){return ombreL(q,vec3(0.,1.,0.),gl_FragCoord.xy,1.);}
 // lumière indirecte : visibilité du ciel (a) et rebond du soleil et des lanternes (rgb), calculés dans un volume
 vec4 giAt(vec3 wp,vec3 N){vec3 q=(wp+N*.95-uGO.xyz)*uGS.xyz;vec4 g=texture(uGI,q);vec2 e=abs(q.xz-.5);float o=max(smoothstep(.46,.5,max(e.x,e.y)),smoothstep(.96,1.,q.y));return mix(g,vec4(0.,0.,0.,1.),o);}
+vec3 brumeC(vec3 d){float s=max(dot(d,uSun.xyz),0.);return uFogC.rgb+uSunC.rgb*(pow(s,5.)*.055+pow(s,26.)*.09)*uFogC.w+uGlow.rgb*uGlow.w*.35*max(dot(d,normalize(vec3(uSun.x,0.,uSun.z))),0.);}
 vec3 fogIt(vec3 c,vec3 wp){
  vec3 d=wp-uCam.xyz;float L=length(d);d/=L;
  float k=.045,dy=wp.y-uCam.y,h=exp(-max(uCam.y,0.)*k)*(abs(dy)>.05?(1.-exp(-clamp(dy*k,-3.,6.)))/(dy*k):1.);
- float f=1.-exp(-L*uSky.w*h);float s=max(dot(d,uSun.xyz),0.);
- vec3 fc=uFogC.rgb+uSunC.rgb*(pow(s,5.)*.055+pow(s,26.)*.09)*uFogC.w+uGlow.rgb*uGlow.w*.35*max(dot(d,normalize(vec3(uSun.x,0.,uSun.z))),0.);
- return mix(c,fc,f);}
-vec3 tone(vec3 c){c*=uSunC.w;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(.4545));}
+ return mix(c,brumeC(d),1.-exp(-L*uSky.w*h));}
+// lumière à grande plage, repliée ; le passage à l'écran se fait à la fin (moteur commun)
+vec3 tone(vec3 c){c=max(c,0.)*uSunC.w;return c/(1.+PLI*max(c.r,max(c.g,c.b)));}
+// couleur d'écran voulue (traînées, poussières) -> lumière
+vec3 lum1(vec3 c){c=pow(c,vec3(2.2))*.9;return c/(1.+PLI*max(c.r,max(c.g,c.b)));}
 // Éclairage physique : diffus + reflet GGX + ciel occulté par la ville + rebonds
 vec3 lit(vec3 wp,vec3 N,vec3 Ng,vec3 alb,float ro,float me,float ao,float sh,float wr){
  vec3 V=normalize(uCam.xyz-wp),L=uSun.xyz,H=normalize(V+L);
  float nl=dot(N,L),nv=max(dot(N,V),.02),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
  float dl=clamp((nl+wr)/(1.+wr),0.,1.)*sh;
  vec3 F0=mix(vec3(.04),alb,me),dif=alb*(1.-me);
- float a=max(ro*ro,.02),a2=a*a,dn=nh*nh*(a2-1.)+1.;
+ float a=max(ro*ro,.006),a2=a*a,dn=nh*nh*(a2-1.)+1.;
  float D=a2/(3.1416*dn*dn),k=a*.5+.04;
  float G=.25/((max(nl,0.)*(1.-k)+k)*(nv*(1.-k)+k));
  vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
- vec3 c=uSunC.rgb*(dif*dl+F*min(D*G,6.)*max(nl,0.)*sh);
+ vec3 c=uSunC.rgb*(dif*dl+F*min(D*G,40.)*max(nl,0.)*sh);
  vec4 gi=giAt(wp,Ng);float vis=gi.a;
- vec3 amb=mix(uGnd.rgb,uSky.rgb,N.y*.5+.5)*vis+gi.rgb*2.2;
+ vec3 amb=mix(uGnd.rgb,uSky.rgb,N.y*.5+.5);
+#ifndef LOWQ
+ amb=mix(amb,textureLod(uEnv,N,5.5).rgb,.35);
+#endif
+ amb=amb*vis+gi.rgb*2.2;
  vec3 R=reflect(-V,N);float fr=pow(1.-nv,5.);
  vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*fr;
- vec3 env=mix(skyCol(normalize(vec3(R.x,max(R.y,.02),R.z))),uGnd.rgb*1.2,smoothstep(.25,-.35,R.y))*mix(.25,1.,vis)+gi.rgb;
+ vec3 env=autour(R,ro)*mix(.22,1.,vis*smoothstep(-.6,.25,R.y+ro*.4))+gi.rgb;
  env=mix(env,amb,ro*ro);
  c+=dif*amb*ao+Fe*env*ao*(1.-ro*.55);
  return c;}
 `;
 function shader(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
 function program(vs,fs,defs=''){
-  const add=s=>s.replace('#version 300 es\n','#version 300 es\n'+defs);
+  const add=s=>s.replace('#version 300 es\n','#version 300 es\n'+(GLX.defs||'')+defs);
   const p=gl.createProgram(),a=shader(gl.VERTEX_SHADER,add(vs)),b=shader(gl.FRAGMENT_SHADER,add(fs));
   gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
   const o={p,a,b,u:{},ready:false};GLX.progs.push(o);return o}
-const UNITS={uShadow:0,uNoise:1,uDet:2,uBones:3,uShS:4,uTex:5,uTexB:6,uTexC:7,uMur:8,uGI:9,uHM:10};
+// de 0 à 7 : prises à tour de rôle par les étapes du moteur commun ; au-delà : posées une fois pour toutes (uEnv, uGI, uMon, uMonN ne sont pas des images plates : elles restent en place)
+const UNITS={uBra:0,uCiel:1,uEnv:2,uGI:3,uAvant:4,uProfA:5,uMon:6,uMonN:7,uNoise:8,uDet:9,uBones:10,uHM:11,uOmS:12,uOmH:13,uOmB:14,uOmD:15};
 function finish(o){
   if(!gl.getProgramParameter(o.p,gl.LINK_STATUS))
     throw new Error('Shader : '+(gl.getShaderInfoLog(o.a)||'')+(gl.getShaderInfoLog(o.b)||'')+(gl.getProgramInfoLog(o.p)||''));
@@ -165,7 +172,7 @@ function noiseTexture(){
     d[i+1]=clamp((fbm(n2,u,v,8,5)-.2)*1.65)*255;
     d[i+2]=(1-abs(fbm(n3,u,v,5,5)*2-1))*255;
     d[i+3]=R()*255}
-  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,t);
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+UNITS.uNoise);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);return t}
 // Couches de détail : relief -> normale (xy), creux (z), variation de teinte (w)
@@ -191,7 +198,7 @@ function detailHeights(){
     (u,v)=>{const s=1-abs(f(a,u,v,4,5)*2-1);return[s*1.6+.4*f(b,u,v,16,3),.4+.7*f(c,u,v,6,4)]}]}
 function* detailTexture(){
   const S=256,F=detailHeights(),t=gl.createTexture();
-  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);
+  gl.activeTexture(gl.TEXTURE0+UNITS.uDet);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,S,S,F.length);
   const amp=[1.9,3.2,2,2.6,1.1,.9,2.2,3.4,3.2,3.4];
   for(let l=0;l<F.length;l++){
@@ -201,7 +208,7 @@ function* detailTexture(){
       const g=(a,b)=>H[((b+S)%S)*S+(a+S)%S];
       const nx=(g(x-1,y)-g(x+1,y))*amp[l]*2.2,ny=(g(x,y-1)-g(x,y+1))*amp[l]*2.2,q=1/sqrt(nx*nx+ny*ny+1);
       d[i*4]=(nx*q*.5+.5)*255;d[i*4+1]=(ny*q*.5+.5)*255;d[i*4+2]=clamp(H[i])*255;d[i*4+3]=clamp(W[i])*255}
-    gl.activeTexture(gl.TEXTURE2);
+    gl.activeTexture(gl.TEXTURE0+UNITS.uDet);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,l,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,d);yield l/F.length}
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -211,7 +218,7 @@ function* detailTexture(){
 // ---- matières : [couche, échelle, rugosité, métal], [relief, teinte d'équipe, diffusion, -] ----
 const MAT={SKIN:0,CLOTH:1,CLOTH2:2,MAIL:3,LEATHER:4,FUR:5,HAIR:6,IRON:7,WOOD:8,SCALE:9,EYE:10,GOLD:11,SHIELD:12,BANNER:13,ROCK:14,THATCH:15,PINE:16,EMBER:17};
 const MATT=new Float32Array([
- 4,5,.52,0,  .5,0,.3,0,     0,3.1,.92,0, .95,1,.12,0,    0,3.4,.9,0, .95,0,.12,0,    1,7,.42,.85, 1.25,0,0,0,
+ 4,5,.52,0,  .5,0,.3,0,     0,5.6,.92,0, .75,1,.12,0,    0,6.2,.9,0, .75,0,.12,0,    1,7,.42,.85, 1.25,0,0,0,
  2,4,.58,0,  .55,0,.05,0,    3,3.2,.95,0,1.3,0,.35,0,   3,4,.55,0, 1.2,0,.2,0,   5,3,.34,.95, .8,0,0,0,
  6,2.2,.7,0, .9,0,0,0,      7,4.2,.42,.8,1.2,0,0,0,    4,1,.12,0, 0,0,0,0,      5,3,.3,1, .7,0,0,0,
  6,1.6,.62,0,.9,0,0,0,      0,2,.9,0, .6,1,.5,0,       9,.45,.85,0,1.4,0,0,0,   3,.8,.95,0,1.6,0,.1,0,

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr" data-version="sarrane-v4" data-date="26 décembre 2026"><head><meta charset="utf-8">
 <title>L'Ombre de Sarrane</title>
 <meta name="claude:search" content="Jeu d'action et d'infiltration en 3D réaliste, à la troisième personne, pour téléphone et ordinateur. On incarne un assassin agile dans une ville portuaire imaginaire : escalade des façades, course et sauts de toit en toit, assassinats furtifs, plongeons, duels au sabre avec parades et mises à mort. Quatre contrats et une balade libre, de jour, de nuit, à l'aube et sous l'orage. Parkour, monde ouvert, combat à l'épée.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101a20">
@@ -67,7 +67,7 @@ h1,h2{font-family:var(--titre);font-weight:400;margin:0;line-height:.95}svg{disp
 <div class="seg bas" id="heures" role="group" aria-label="Moment" hidden><button data-v="0">Après-midi</button><button data-v="1">Nuit</button><button data-v="2">Aube</button><button data-v="3">Orage</button></div>
 <div class="seg bas" id="dif" role="group" aria-label="Difficulté"><button data-v="facile">Facile</button><button data-v="normal">Normal</button><button data-v="expert">Expert</button></div>
 <div class="volet" id="vCmd"><dl><dt>Courir</dt><dd>pouce gauche ; à fond, tu sprintes et tu sautes tout seul d’un toit à l’autre</dd><dt>Grimper</dt><dd>pousse vers une fenêtre, une corniche, une pierre qui dépasse ; un mur lisse ne se grimpe pas. Un saut attrape le bord d’un auvent</dd><dt>Grappin</dt><dd>regarde un bord de toit puis lance-toi ; en combat, il tire l’ennemi vers toi</dd><dt>Saut de l’ange</dt><dd>du haut d’un toit, vers une charrette de foin : tu survis et tu disparais dedans</dd><dt>Frapper</dt><dd>touche : enchaînement ; vers l’ennemi : estoc ; de côté : taille ; en arrière : tournoyante ; maintiens : coup puissant ; dans le dos ou au-dessus : assassinat</dd><dt>Dague, pied</dt><dd>lance une dague de loin ; un coup de pied repousse et fait tomber d’un toit</dd><dt>Parer</dt><dd>anneau blanc : pare, puis achève ; maintiens pour bloquer</dd><dt>Esquive</dt><dd>obligatoire quand l’anneau est rouge ; au bord d’un toit, tu te laisses pendre</dd><dt>Fuir</dt><dd>repéré, les gardes te suivent dans les rues : sors de leur vue, jette un fumigène ou cache-toi dans le foin</dd></dl></div>
-<div class="volet" id="vReg"><div class="seg" id="qual" role="group" aria-label="Qualité d’image"><button data-v="auto">Auto</button><button data-v="bas">Fluide</button><button data-v="moyen">Belle</button><button data-v="haut">Maximale</button></div><label>Vitesse de vue<input type="range" id="sens" min=".4" max="2" step=".1"></label><label>Volume<input type="range" id="vol" min="0" max="1" step=".05"></label><label>Sang<input type="range" id="sang" min="0" max="1" step=".25"></label></div>
+<div class="volet" id="vReg"><div class="seg" id="qual" role="group" aria-label="Qualité d’image"><button data-v="auto">Auto</button><button data-v="leger">Légers</button><button data-v="moyen">Moyens</button><button data-v="beau">Beaux</button><button data-v="ultra">Ultra</button></div><label>Vitesse de vue<input type="range" id="sens" min=".4" max="2" step=".1"></label><label>Volume<input type="range" id="vol" min="0" max="1" step=".05"></label><label>Sang<input type="range" id="sang" min="0" max="1" step=".25"></label></div>
 <button class="gros bas" id="jouer">Accepter le contrat</button>
 <div class="liens"><button data-ouvre="cmd">Commandes</button><button data-ouvre="reg">Réglages</button><button id="plein">Plein écran</button></div></div></section>
 <style>#pause,#fin{background:#0d161bd0}#fin{background:linear-gradient(90deg,#0d161bf2,#0d161bb0 50%,#0d161b30)}#bilan{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;max-width:430px}#bilan div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #f3e7d22e;padding:3px 0}#bilan dt{color:#cfd3c9}#bilan dd{margin:0;font-weight:800}
@@ -77,7 +77,10 @@ h1,h2{font-family:var(--titre);font-weight:400;margin:0;line-height:.95}svg{disp
 <section class="ecran" id="fin"><div class="col"><h2 id="fT"></h2><p id="fP"></p><dl id="bilan"></dl><button class="gros" id="suite">Contrat suivant</button><div class="liens"><button id="rejouer">Rejouer</button><button class="versmenu">Retour au menu</button></div></div></section>
 <section class="ecran" id="charge"><h2>L’Ombre de Sarrane</h2><div><i id="jauge"></i></div><p id="chargeT">Le soleil se lève sur le port…</p></section>
 <div id="erreur" role="alert" hidden><p></p></div>
-<script>{
+<script type="module">
+import{GPU}from'./moteur/gpu.js';import{Ecran}from'./moteur/ecran.js';import{Ombres}from'./moteur/ombres.js';import{OMBRES,MIROIR,CREUX,FUSION_F,PLEIN_V,src}from'./moteur/nuanceurs.js';
+import{niveau as niveauPuce}from'./moteur/puce.js';import{Cadence}from'./moteur/cadence.js';import{majour}from'./moteur/majour.js';
+{
 __SRC__
 globalThis.__G=n=>eval(n);
 }

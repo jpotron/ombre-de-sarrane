@@ -1,24 +1,8 @@
 // ============================================================
 // BOUCLE PRINCIPALE ET CHARGEMENT
 // ============================================================
-const PIX1=new Uint8Array(4);
-// coût réel d'une image, attente de l'écran exclue : lire un pixel oblige la puce graphique à finir
-function finit(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PIX1)}
-function cout(n){let m=1e9;for(let i=0;i<n;i++){const t=performance.now();peint(.016,.016);finit();const d=performance.now()-t;if(i>1)m=min(m,d);if(i&&d>90)return d}return m}
-// réglage automatique : on dessine quelques images du menu et on choisit d'après leur coût
-function etalonne(){let c=cout(7),t='moyen';if(c<7)t='haut';else if(c>24)t='bas';if(t!=='moyen')setTier(t);if(t==='bas')c=cout(6);R.scale=t==='haut'?1:clamp(sqrt(13.5/c),.55,1);R.autoTier=t;R.cout=c;R.eclaire=R.preset.id;PERF.reset()}
-function qualite(v){R.auto=v==='auto';const t=R.auto?(R.autoTier||'moyen'):v;R.scale=1;PERF.reset();setTier(t);R.eclaire=R.preset.id}
-const PERF={n:0,s:0,a:0,cool:0,base:16.7,sonde:0,c:0,k:0,pause:8,vu:0,monte:0,reset(){this.monte=0;this.n=this.s=this.k=0;this.pause=8;this.cool=2;this.base=16.7;this.sonde=0},
- // cadence sur 36 images ; si elle baisse, ou de temps en temps pour regagner en netteté, on mesure trois images
- add(ms,dt){this.cool-=dt;if(ms>120)return;this.n++;this.s+=ms;if(this.n<36)return;const a=this.s/this.n;this.n=this.s=0;this.a=R.ms=a;if(a<this.base*.8)this.base=max(16.7,a);if(this.cool>0||this.sonde)return;
-  if(R.auto&&R.tier==='moyen'&&R.scale>.99&&G.state==='menu'&&this.vu<3&&a<=this.base*1.13){this.vu++;this.monte=1;this.sonde=3;this.c=1e9;return}
-  if(a>this.base*1.13||R.scale<.99&&++this.k>=this.pause){this.k=0;this.sonde=3;this.c=1e9}},
- // coût réel trouvé : est-ce le jeu qui est trop lourd, ou l'écran qui plafonne (économie d'énergie, onglet bridé) ?
- mesure(ms){this.c=min(this.c,ms);if(--this.sonde)return;const c=R.cout=this.c,b=this.base,lent=this.a>b*1.13;
-  if(this.monte){this.monte=0;if(c<7&&G.state==='menu'){R.autoTier='haut';setTier('haut');R.eclaire=R.preset.id;this.cool=2.5}else this.cool=1.5;return}
-  if(!lent){if(c<b*.62){R.scale=min(1,R.scale*clamp(sqrt(b*.74/c),1.04,1.15));this.cool=1.5;this.pause=3}else this.pause=min(60,this.pause*2);return}
-  if(c<b*.80){this.base=max(16.7,this.a);this.cool=2;this.pause=2;return}
-  this.pause=16;if(R.scale>.56){R.scale=max(.55,R.scale*clamp(sqrt(b*.74/c),.72,.95));this.cool=.8}else if(R.auto&&R.tier!=='bas'){R.autoTier=R.tier==='haut'?'moyen':'bas';setTier(R.autoTier);R.eclaire=R.preset.id;R.scale=.8;this.cool=2.5}else this.cool=8}};
+// finesse réglée pour rester fluide ; si l'image la moins fine peine encore, « Auto » descend d'un cran au prochain lancement
+const cad=new Cadence({min:.5,trop:()=>{const n=NOMS.indexOf(R.tier);if(R.choix==='auto'&&n>0)store.set('plafond',n-1)}});
 function etape_(reel){G.rt+=reel;const st=G.state,P=G.P;let ts=1;if(G.stop>0){G.stop-=reel;ts=.05}if(G.cine>0){G.cine-=reel;ts*=lerp(.34,1,1-smooth(0,.25,G.cine))}
   G.slowV=damp(G.slowV,G.cine>.1?.55:0,8,reel);G.hurt=max(P&&P.hp<30&&!P.dead&&st==='jeu'?.22+.10*sin(G.rt*5):0,G.hurt-reel*1.3);G.fade=min(1,G.fade+reel*1.5);const dt=min(reel*ts,.045);R.time+=dt;G.time+=dt;
   for(let i=DIFFERE.length-1;i>=0;i--){const d=DIFFERE[i];d[0]-=dt;if(d[0]<=0){DIFFERE.splice(i,1);d[1]()}}
@@ -42,21 +26,23 @@ function peint(reel,dt){void dt;L0N=0;const c=G.cam,P=G.P;for(const a of R.chars
     const cl=e.clip;if(e.et==='chasse'&&cl&&cl.hit.length&&!cl.par&&e.ct<cl.hit[0]&&e.tele){const l=cl.hit[0]-.10,u=e.ct<l?e.ct/l*(1-.10/e.tele):1-.1/e.tele+(e.ct-l)/.1*(.1/e.tele),re=(1-u)*e.tele;mark(e.x,top+.24,e.z,e.rouge?25:re<G.diff.par?23:19,2,smooth(0,.15,u),u,e.rouge?2:re<G.diff.par?1:0)}
     else if((e.et==='veille'&&e.vu>.03||e.et==='doute')&&d<32)mark(e.x,top+.25,e.z,15,3,1,clamp(e.vu),0)}
   dessineProj();if(G.state==='jeu'&&!P.dead){if(G.foinC){const f=G.foinC;mark(f.x,f.y+1.9,f.z,13,5,.9,0,0)}if(G.grC&&!P.combat){const q=G.grC;mark(q.p[0],q.w.yb+.25,q.p[2],10,6,.95,0,0)}if(P.combat&&G.jC&&!G.ctx&&!G.jC.dead){const v=G.jC;mark(v.x,v.y+1.15,v.z,8,6,.55,0,0)}if(P.mode==='mur'&&G.prC){const q=G.prC;mark(q[0],q[1],q[2],7,6,.75,0,0)}const C=G.ctx;if(C&&!C.v.dead)mark(C.v.x,C.v.y+1.25,C.v.z,9,6,.85,0,0);const m=G.m;let b=null;if(m.but)b=[m.but[0],m.but[1]+1.3,m.but[2]];else if(m.v&&!m.v.dead&&(m.v.et!=='chasse'||D3(m.v,P)>9))b=[m.v.x,m.v.y+2.75,m.v.z];if(b){const d=hypot(b[0]-P.x,b[1]-P.y,b[2]-P.z);mark(...b,12,5,.92,0,0);UI.set('di',round(d),v=>{$('#dist').textContent=v+' m'})}else UI.set('di','',()=>{$('#dist').textContent=''})}
-  trailTick();render({cam:c,focus:[P.x,P.y,P.z],push:px,slow:G.slowV,hurt:clamp(G.hurt),fade:G.fade,signal:G.signal,vue:G.state==='jeu'?1:0})}
+  trailTick();render({cam:c,focus:[P.x,P.y,P.z],push:px,slow:G.slowV,hurt:clamp(G.hurt),fade:G.fade,signal:G.signal,vue:G.state==='jeu'?1:0,dt:reel})}
 let lastT=0;G.fr=0;
-function frame(t){requestAnimationFrame(frame);if(G.manuel)return;const ms=t-lastT;if(ms<10)return;lastT=t;const reel=clamp(ms/1000,.001,.05);if(G.state==='pause'||G.state==='charge')return;G.fr++;const t0=performance.now(),dt=etape_(reel);peint(reel,dt);if(PERF.sonde){finit();PERF.mesure(performance.now()-t0)}PERF.add(ms,reel);UI.hud();audioTick(G.state==='menu'?'menu':G.state!=='jeu'?'calme':G.nb>0?'combat':document.body.dataset.a==='1'?'soupcon':'calme',G.slowV)}
+function frame(t){requestAnimationFrame(frame);if(G.manuel)return;const tic=cad.tic(t);if(!tic)return; // 60 images par seconde suffisent, même sur un écran 120 Hz
+  const ms=lastT?min(tic*1000,1000):16;lastT=t;const reel=clamp(ms/1000,.001,.05);if(G.state==='pause'||G.state==='charge')return;G.fr++;const dt=etape_(reel);peint(reel,dt);if(G.state!=='menu'&&!document.hidden){const e=cad.image(ms,R.scale);if(e){R.scale=e;resize()}}UI.hud();audioTick(G.state==='menu'?'menu':G.state!=='jeu'?'calme':G.nb>0?'combat':document.body.dataset.a==='1'?'soupcon':'calme',G.slowV)}
 function unpackWarriors(buf){const h=new Uint32Array(buf,0,2),hd=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,h[0])));let o=8+h[0];o+=(4-o%4)%4;const base=o;
   return hd.map(a=>a.map(m=>{const n=m.n,p=new Int16Array(buf,base+m.o,n*3),q=new Uint8Array(buf,base+m.o+n*6,n*16),out=new ArrayBuffer(n*VSIZE),f=new Float32Array(out),u=new Uint8Array(out);for(let i=0;i<n;i++){f[i*7]=p[i*3]/12000;f[i*7+1]=p[i*3+1]/12000;f[i*7+2]=p[i*3+2]/12000;u.set(q.subarray(i*16,i*16+16),i*28+12)}return uploadRaw(out,new Uint16Array(buf,base+m.io,m.ni),n)}))}
 function uploadRaw(buf,idx,n){const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);gl.vertexAttribPointer(0,3,gl.FLOAT,false,VSIZE,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,VSIZE,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,VSIZE,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,VSIZE,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,VSIZE,24);for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);gl.bindVertexArray(null);return{vao,n:idx.length,it:gl.UNSIGNED_SHORT,is:2,verts:n}}
 async function charge(){const bar=v=>{$('#jauge').style.transform=`scaleX(${v})`},souffle=()=>new Promise(r=>setTimeout(r,0)),dit=t=>{$('#chargeT').textContent=t};
-  R.wantLow=store.get('qual','auto')==='bas';preparePools();buildPrograms();bar(.04);await souffle();initTargets();noiseTexture();for(const p of detailTexture()){bar(.04+p*.10);await souffle()}
+  preparePools();buildPrograms();bar(.04);await souffle();initTargets();R.noise=noiseTexture();for(const p of detailTexture()){bar(.04+p*.10);await souffle()}
   const sons=fetch('donnees/sons.bin').then(r=>r.ok?r.arrayBuffer():0).then(b=>{if(b)lireSons(b)}).catch(()=>{});dit('Les gens de Sarrane…');
   try{await caches.delete('sarrane-lourd-1')}catch(e){} // anciens personnages gardés hors ligne
   let W=null;try{const r=await fetch('donnees/personnages.bin');if(r.ok){const b=await r.arrayBuffer();if(b.byteLength>1e5)W=unpackWarriors(b)}}catch(e){}bar(.34);if(!W){W=[];for(let i=0;i<ARCH.length;i++){const g=buildWarrior(ARCH[i]);let r;while(!(r=g.next()).done)await souffle();W.push(r.value.map(q=>q.upload()));bar(.14+.2*(i+1)/ARCH.length)}}
-  R.war=W;const wg=weaponGeos();R.wm={};for(const k in wg)R.wm[k]=wg[k].upload();dit('On pose les tuiles, on ouvre les volets…');await souffle();construireVille();bar(.50);await souffle();monteVille();carteHauteurs();R.cote=coteMesh();R.eau=simpleVAO(new Float32Array([-1500,-1500,1500,-1500,-1500,-50.2,1500,-50.2]),2);bar(.60);dit('Le luth s’accorde…');await souffle();
+  R.war=W;const wg=weaponGeos();R.wm={};for(const k in wg)R.wm[k]=wg[k].upload();dit('On pose les tuiles, on ouvre les volets…');await souffle();construireVille();bar(.50);await souffle();monteVille();carteHauteurs();R.cote=coteMesh();R.eau=simpleVAO(new Float32Array([-1500,-1500,1500,-1500,-1500,-50.2,1500,-50.2]),2);await chargePhotos(v=>bar(.50+.10*v));dit('Le luth s’accorde…');await souffle();
   await sons;let k=0;for(const _ of synthAll()){bar(.60+.22*min(1,k++/22));await souffle()}for(let i=0;i<GLX.progs.length;i++){finish(GLX.progs[i]);if(i%4===3){bar(.82+.12*i/GLX.progs.length);await souffle()}}
-  G.sel=store.get('ouvert',0);majMenu();R.preset=PRESETS[CONTRATS[G.sel].pre];const vq=store.get('qual','auto');qualite(vq);bar(.96);await souffle();sceneMenu();if(vq==='auto')etalonne();else cout(2);bar(.99);await souffle();G.state='menu';G.ready=true;bar(1);UI.show('menu');lastT=performance.now();requestAnimationFrame(frame)}
+  G.sel=store.get('ouvert',0);majMenu();R.preset=PRESETS[CONTRATS[G.sel].pre];R.e.pret();resize();bar(.96);await souffle();eclaire(R.preset);R.eclaire=R.preset.id;sceneMenu();peint(.016,.016);bar(.99);await souffle();G.state='menu';G.ready=true;bar(1);UI.show('menu');lastT=performance.now();requestAnimationFrame(frame)}
 if('serviceWorker'in navigator&&location.hostname.endsWith('.github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+majour({ou:$('#menu .liens').parentNode,libre:()=>document.body.dataset.s==='menu'});
 if(!gl){$('#erreur').hidden=false;$('#erreur p').textContent='Ce navigateur ne propose pas WebGL2, nécessaire au moteur 3D.'}
-else{commandes();charge().catch(e=>{console.error(e);$('#erreur').hidden=false;$('#erreur p').textContent='Le moteur 3D n’a pas pu démarrer. '+String(e.message||e).slice(0,300)})}
+else{choisirNiveau();commandes();charge().catch(e=>{console.error(e);$('#erreur').hidden=false;$('#erreur p').textContent='Le moteur 3D n’a pas pu démarrer. '+String(e.message||e).slice(0,300)})}
