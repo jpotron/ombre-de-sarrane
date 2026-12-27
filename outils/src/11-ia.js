@@ -1,7 +1,7 @@
 // ============================================================
 // GARDES ET HABITANTS : rondes, soupçon, alerte, poursuite dans les rues, recherche, duel
 // ============================================================
-function alerte(e,cri_=true){if(e.et==='chasse'||e.dead||e.et==='fuite')return;const av=e.et;e.et='chasse';e.vu=1;e.perdu=0;e.sorti=true;e.cd=rnd(.6,1.6);if(cri_&&av!=='chasse'){son('alerte',1,e);if(!e.clip&&D3(e,G.P)>5)e.play('cri',1.5)}G.stats.vus++;G.tension=1;traqueVu();
+function alerte(e,cri_=true){if(e.et==='chasse'||e.dead||e.et==='fuite')return;const av=e.et;e.et='chasse';e.vu=1;e.perdu=0;e.sorti=true;e.cd=rnd(.6,1.6)*G.diff.agr;if(cri_&&av!=='chasse'){son('alerte',1,e);if(!e.clip&&D3(e,G.P)>5)e.play('cri',1.5)}G.stats.vus++;G.tension=1;traqueVu();
   for(const v of G.L)if(v!==e&&v.camp===1&&!v.dead&&(v.et==='veille'||v.et==='doute')&&D3(v,e)<15&&abs(v.y-e.y)<9)setTimeoutJeu(rnd(.3,1.1),()=>{if(!v.dead&&v.et!=='chasse'&&G.state==='jeu')alerte(v,rnd()<.4)})}
 const DIFFERE=[];function setTimeoutJeu(t,f){DIFFERE.push([t,f])}
 function voit_(e){const P=G.P,d=D3(e,P);if(d>26||P.dead||P.mode==='foin'||fumeCache(e.x,e.y+1.6,e.z,P.x,P.y+1.2,P.z))return 0;const a=devant(e,P),dy=P.y-e.y;let cone=a<.55?1:a<1.05?.55:a<1.5&&d<4?.5:0;if(d<1.6&&abs(dy)<1.5)cone=max(cone,.35);if(!cone)return 0;if(dy>3.2)cone*=.45;if(dy<-3)cone*=.6;const nuit=R.preset.nuit>.8?.62:R.preset.id==='aube'?.75:1;const vit=P.mode==='mur'?.75:P.tapi?.45:P.iv>4?1.35:1;const f=cone*nuit*vit*clamp(1.25-d/21);if(f<=.02)return 0;return rayon(e.x,e.y+1.62,e.z,P.x,P.y+1.25,P.z,.45,0)>.94?f*(d<4?2.4:d<8?1.35:.8):0}
@@ -12,7 +12,7 @@ G.tr={on:false,t:0,f:0,der:null,nT:0,rT:0};
 function traqueVu(){const P=G.P,T=G.tr;if(!P)return;T.on=true;T.t=0;T.f=0;T.der=[P.x,P.y,P.z]}
 const poursuivants=()=>G.L.filter(e=>e.camp===1&&!e.dead&&e.et==='chasse');
 function traque(dt){const T=G.tr,P=G.P;if(T.rT>0)T.rT-=dt;if(!T.on)return;const L=poursuivants();if(!L.length||P.dead){T.on=false;T.f=0;return}
-  let vu=false,pres_=99;for(const e of L){if(e.vf>0)vu=true;pres_=min(pres_,D3(e,P))}if(vu||pres_<2.2&&P.mode!=='foin'&&!G.fum){T.t=0;T.f=0;T.der=[P.x,P.y,P.z]}else{T.t+=dt;if(T.t>.8)T.f+=dt/(P.mode==='foin'?5:pres_>30?5:9.5)}
+  let vu=false,pres_=99;for(const e of L){if(e.vf>0)vu=true;pres_=min(pres_,D3(e,P))}if(vu||pres_<2.2&&P.mode!=='foin'&&!G.fum){T.t=0;T.f=0;T.der=[P.x,P.y,P.z]}else{T.t+=dt;if(T.t>.8)T.f+=dt/(P.mode==='foin'?5:pres_>30?5:G.diff.flair)}
   T.nT-=dt;if(T.nT<=0&&T.der){T.nT=T.t<1?.30:1.0;navVers(T.der[0],T.der[2])}
   if(T.rT<=0&&T.t<1&&L.length&&G.state==='jeu'&&!G.duo){T.rT=26;renfort()}
   if(T.f>=1){T.on=false;T.f=0;G.foinVu=false;for(const e of L){if(e.T.chef&&e.cible&&D3(e,P)<9)continue;rentre(e)}G.stats.semes=(G.stats.semes||0)+1;UI.pop('Tu les as semés');son('hum',.5,P)}}
@@ -32,6 +32,8 @@ function poursuitRue(e,d2,dt){const T=G.tr,P=G.P,q=T.der||[P.x,P.y,P.z],vu=T.t<1
     if(d2<13){const a=e.id*2.4+G.time*.05,i=navPres(q[0]+cos(a)*4.5,q[2]+sin(a)*4.5,5);if(i>=0&&navLibre(e.x,e.z,navX(i),navZ(i))){x=navX(i);z=navZ(i);if(hypot(x-e.x,z-e.z)<1.3){tourne(e,ANG(e,P),6,dt);e.look=0;e.criT=(e.criT??rnd(1,4))-dt;if(e.criT<=0){e.criT=rnd(4,8);son('alerte',.8,e);if(!e.clip)e.play('cri',1.4)}return}versPoint(e,x,z,v*.8,dt);bloque(e,dt);return}}}
   if(d2<11&&abs(q[1]-e.y)<1.6&&navLibre(e.x,e.z,q[0],q[2])){versPoint(e,q[0],q[2],v,dt);bloque(e,dt);return}
   const s=navSuit(e.x,e.z,5);if(s){let g=s;if(!navLibre(e.x,e.z,s.x,s.z))g=navSuit(e.x,e.z,2)||s;versPoint(e,g.x,g.z,v,dt)}else versPoint(e,x,z,v,dt);bloque(e,dt)}
+// l'assaillant n'avance plus (fontaine, puits, étal entre lui et toi) : il fait le tour par les rues ; sinon il laisse sa place à un autre
+function contourne(e,d2,dt){if(!(e.apT>0)||d2<e.apD-.12){e.apD=d2;e.apT=max(e.apT>.35?.36:0,dt)}else e.apT+=dt;if(e.apT>.35&&e.y-sol0(e.x,e.z)<1.2){const s=navSuit(e.x,e.z,2);if(s&&s.d<1e8){const l=hypot(s.x-e.x,s.z-e.z);if(l>.2){e.ix=(s.x-e.x)/l;e.iz=(s.z-e.z)/l}}}if(e.apT>2.4){e.tok=false;e.cd=.8;e.apT=0}}
 function bloque(e,dt){e.blT=(e.blT||0)+dt;if(e.blT>.9){const d=hypot(e.x-(e.bx??1e9),e.z-(e.bz??1e9));if(d<.5&&e.iv>2){const i=navPres(e.x+rnd(-1.6,1.6),e.z+rnd(-1.6,1.6),4);if(i>=0){e.deg=[navX(i),navZ(i)];e.degT=.6}}e.bx=e.x;e.bz=e.z;e.blT=0}if(e.degT>0){e.degT-=dt;const a=atan2(e.deg[0]-e.x,e.deg[1]-e.z);e.ix=sin(a);e.iz=cos(a);e.iv=4}}
 // garde en hauteur : il reste sur son toit, mais il te montre du doigt
 function guette(e,dt){const P=G.P;tourne(e,ANG(e,P),6,dt);e.criT=(e.criT??rnd(1,3))-dt;if(e.criT<=0&&e.vf>0){e.criT=rnd(3.5,6);son('alerte',.9,e);if(!e.clip)e.play('cri',1.4)}if(D2(e,P)>3&&e.home){const a=ANG(e,P),x=e.x+sin(a)*1.2,z=e.z+cos(a)*1.2;if(e.y-haut(x,z,e.y+.5,.12)<.6){e.ix=sin(a);e.iz=cos(a);e.iv=2.6}}}
@@ -42,7 +44,7 @@ const tourne=(e,a,k,dt)=>{e.turn=clamp(wrap(a-e.yaw)*5,-6,6);e.yaw=dampA(e.yaw,a
 function baseGarde(e){return e.sorti?BASES[e.T.base]:e.arme==='pique'?BASES.pique0:BASES.garde}
 function ia(e,dt){const P=G.P;if(e.camp===2)return civil(e,dt);if(e.dead){e.deadT+=dt;return}if(e.figé||e.proie>0){if(e.proie>0){e.proie-=dt;e.iv=0;e.ix=e.iz=0}else{e.iv=0}avance(e,dt);if(!e.figé)physique(e,dt);return}
   e.ix=e.iz=0;e.iv=0;e.turn=0;e.monte=undefined;e.but=null;if(e.hpT>0)e.hpT-=dt;if(e.poussé>0)e.poussé-=dt;
-  if(e.stunT>0){e.stunT-=dt;if(e.stunT<=0){if(e.clip===CLIPS.stun)e.stop();e.serie=0;e.cd=max(e.cd,.5)}else if(!e.clip)e.play('stun');avance(e,dt);physique(e,dt);return}
+  if(e.stunT>0){e.stunT-=dt;if(e.stunT<=0){if(e.clip===CLIPS.stun)e.stop();e.serie=0;e.ouvert=0;e.cd=max(e.cd,.5)}else if(!e.clip)e.play('stun');avance(e,dt);physique(e,dt);return}
   const d=D3(e,P),d2=D2(e,P);e.vt=(e.vt||0)-dt;if(e.vt<=0){e.vt=d<14?.10:.22;e.vf=e.et==='fuite'?0:e.et==='chasse'?voitC(e):voit_(e)}if(!e.poste&&(e.et==='veille'))e.poste=[e.x,e.y,e.z];
   if(e.et==='fuite'){fuit(e,dt);avance(e,dt);physique(e,dt);return}
   if(e.et==='veille'||e.et==='doute'){
@@ -59,13 +61,14 @@ function ia(e,dt){const P=G.P;if(e.camp===2)return civil(e,dt);if(e.dead){e.dead
   if(P.mode==='foin'){if(e.y-sol0(e.x,e.z)>1.8)e.iv=0;else if(G.foinVu)fouille(e,d2,dt);else if(!e.clip||e.clip.loop)poursuitRue(e,d2,dt);avance(e,dt);physique(e,dt);return}
   const a=ANG(e,P);if(e.clip&&!e.clip.loop){if(e.clip.hit.length&&e.ct<e.clip.hit[0]-.08&&P.mode!=='foin')tourne(e,a,e.T.lourd?5:9,dt);avance(e,dt);physique(e,dt);return}
   if(!e.combat){if(e.y-sol0(e.x,e.z)>1.8&&!niv)guette(e,dt);else poursuitRue(e,d2,dt);avance(e,dt);physique(e,dt);return}
-  tourne(e,a,8,dt);const R0=e.tok?(e.arme==='pique'?2.3:e.arme==='espadon'?2.2:1.65):(e.arme==='pique'?3.9:3.3)+(e.id%3)*.35;
+  tourne(e,a,8,dt);const R0=e.tok?(e.arme==='pique'?2.3:e.arme==='espadon'?2.2:1.65)+G.diff.porte:((e.arme==='pique'?3.9:3.3)+(e.id%3)*.35)*G.diff.cercle;
   if(e.cd>0)e.cd-=dt;const dv=[(P.x-e.x)/(d2||1),(P.z-e.z)/(d2||1)];
-  if(e.tok){if(d2>R0+.15){e.ix=dv[0];e.iz=dv[1];e.iv=min(e.T.vit,3+d2)}else{const ro=e.T.fort&&!e.vite&&rnd()<G.diff.rouge*(e.T.chef?1.4:1),c=ro?e.T.fort:pick(e.T.att);e.play(c,1);e.rouge=ro||!!CLIPS[c].unblock;e.tele=G.diff.tele*(e.vite?.72:1)*(e.T.lourd?1.12:1)*(e.rouge?1.30:1);if(ro)son('effort',1,e);e.vite=0;e.serie=0;e.bloque=0;if(rnd()<.5)son('effort',.8,e)}}
+  if(!e.tok)e.apT=0;if(e.tok){if(d2>R0+.15){e.ix=dv[0];e.iz=dv[1];e.iv=min(e.T.vit,3+d2)*G.diff.elan;contourne(e,d2,dt)}else{const ro=e.T.fort&&!e.vite&&rnd()<G.diff.rouge*(e.T.chef?1.4:1),c=ro?e.T.fort:pick(e.T.att);e.play(c,1);e.rouge=ro||!!CLIPS[c].unblock;e.tele=G.diff.tele*(e.vite?.72:1)*(e.T.lourd?1.12:1)*(e.rouge?1.30:1);if(ro)son('effort',1,e);e.vite=0;e.serie=0;e.bloque=0;if(rnd()<.5)son('effort',.8,e)}}
   else{const s=(e.id&1?1:-1)*(sin(G.time*.5+e.seed*20)>-.3?1:-1),er=clamp((d2-R0)*1.2,-1,1);let x=dv[0]*er+dv[1]*s*.55,z=dv[1]*er-dv[0]*s*.55;for(const v of G.L)if(v!==e&&v.camp===1&&!v.dead){const q=D2(e,v);if(q<1.7&&q>.01){x+=(e.x-v.x)/q*(1.7-q)*1.4;z+=(e.z-v.z)/q*(1.7-q)*1.4}}const l=hypot(x,z);if(l>.12){e.ix=x/l;e.iz=z/l;e.iv=min(2.3,l*2.2)}}
   avance(e,dt);physique(e,dt)}
 // un seul assaillant à la fois, dans le champ de vision
-function tours(dt){const P=G.P;G.tokT-=dt;const A=G.L.filter(e=>e.camp===1&&!e.dead&&e.et==='chasse'&&e.combat&&e.stunT<=0&&!e.figé);if(G.duo||P.dead||P.inv>.6){for(const e of A)if(e.tok&&!e.clip)e.tok=false;G.tokT=max(G.tokT,.28);return}
+function tours(dt){const P=G.P;G.tokT-=dt;const A=G.L.filter(e=>e.camp===1&&!e.dead&&e.et==='chasse'&&e.combat&&e.stunT<=0&&!e.figé);// pendant une mise à mort, les autres attendent ; en Normal et Expert, ils arment leur coup juste avant la fin
+  const apres=G.duo&&G.duo.mort&&G.diff.nb>1&&P.clip&&P.clip.d-P.ct<G.diff.tele-.36;if(!apres&&(G.duo||P.dead||P.inv>.6)){for(const e of A)if(e.tok&&!e.clip)e.tok=false;G.tokT=max(G.tokT,.28);return}
   if(G.tokT>0||!A.length||A.filter(e=>e.tok).length>=G.diff.nb)return;const c=A.filter(e=>e.cd<=0&&!e.clip&&!e.tok);if(!c.length)return;c.sort((a,b)=>score(a)-score(b));function score(e){return D2(e,P)+abs(wrap(ANG(G.cam,e)-atan2(G.cam.tx-G.cam.x,G.cam.tz-G.cam.z)))*2.2+(e===G.derTok?1.5:0)}
   const e=c[0];e.tok=true;e.tokT=G.rt;G.derTok=e;G.tokT=rnd(...G.diff.pause)+(G.diff.nb>1?.35:G.diff.tele);if(A.length<2)G.tokT+=.25}
 // fuyard : court de toit en toit le long d'un itinéraire

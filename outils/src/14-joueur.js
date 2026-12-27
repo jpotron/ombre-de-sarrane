@@ -16,7 +16,7 @@ function agit(a){const P=G.P,S=manche();if(P.dead||P.figé&&!P.clip)return true;
   return true}
 // bord d'auvent ou de toile à portée de saut, au-dessus de la tête
 function auventPres(P,d){let b=null,bs=1e9;for(const q of prises(P.x,P.z)){if(q.t!=='auvent')continue;const h=q.y-P.y;if(h<1.5||h>3.3)continue;const a0=(P.x-q.x)*-q.nz+(P.z-q.z)*q.nx,a=clamp(a0,-q.w+.2,q.w-.2),p=lieuP(q,a),dx=p[0]-P.x,dz=p[2]-P.z,l=hypot(dx,dz);if(l>2.1||l>.7&&(dx*d[0]+dz*d[1])/l<.2)continue;if(bouche(p[0],max(p[1],P.y),p[2],.08,.4,1.6))continue;if(l<bs){bs=l;b={q:{...q,ymin:P.y+.05},a}}}return b}
-function joueur(dt,reel){const P=G.P,S=manche();P.ts=1;if(P.dead){P.deadT+=reel;return}P.inv=max(0,P.inv-dt);if(P.hpT>0)P.hpT-=dt;P.reg=(P.reg||0)+dt;if(P.reg>5&&P.hp<100)P.hp=min(100,P.hp+dt*(P.combat?2:9));P.blood=max(0,P.blood-dt*.004);P.bw=max(0,P.bw-dt*.02);
+function joueur(dt,reel){const P=G.P,S=manche();P.ts=1;if(P.dead){P.deadT+=reel;return}P.inv=max(0,P.inv-dt);if(P.hpT>0)P.hpT-=dt;P.reg=(P.reg||0)+dt;if(P.reg>5&&P.hp<100)P.hp=min(100,P.hp+dt*G.diff.regen[P.combat?1:0]);reprendDagues(P);P.blood=max(0,P.blood-dt*.004);P.bw=max(0,P.bw-dt*.02);
   G.chaine=max(0,G.chaine-dt);if(G.rip>0)G.rip-=dt;if(IN.bufT>0)IN.bufT-=reel;
   if(IN.atk&&IN.atkT&&performance.now()-IN.atkT>270){IN.atkT=0;presse('lourd')}
   // combat proche ?

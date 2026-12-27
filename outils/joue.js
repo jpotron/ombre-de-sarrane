@@ -11,6 +11,7 @@ export async function joue(i,diff='normal',T=240,o={}){const g=window.__G,G=g('G
     const L0=P.lock,haut0=P.combat&&L0&&Math.abs(L0.y-P.y)>1.05;perche=haut0?perche+pas:Math.max(0,perche-pas*.5);
     if(G.duo){}
     else if(perche>1.5&&P.combat&&P.mode==='sol'){G.cy=ang(L0.x,L0.z)+(perche>5?Math.sin(t)*2:0);IN.my=1;if(att<=0){press('saut');att=.7;}bt=t;}
+    else if(o.joueur&&P.combat&&P.mode==='sol'){o.joueur.combat(pas);bt=t;}
     else if(P.combat&&P.mode==='sol'&&!o.fuit){let menace=null;for(const e of G.L){const c=e.clip;if(e.camp===1&&!e.dead&&c&&c.hit&&c.hit.length&&!c.par&&e.ct<c.hit[0]&&Math.hypot(e.x-P.x,e.z-P.z)<4&&c.hit[0]-e.ct<.24)menace=e;}
       if(menace){if(menace.rouge){if(att<.2){press('esq');att=.4;}}else{IN.pare=true;if(att<.2){press('pare');att=.3;}}}
       else if(att<=0){const L=P.lock;if(L&&Math.hypot(L.x-P.x,L.z-P.z)>2.4){G.cy=ang(L.x,L.z);IN.my=.7;}press(n%7===0?'pied':n%11===0?'lourd':'atk');att=.34;}
