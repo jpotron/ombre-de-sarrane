@@ -120,6 +120,9 @@ void main(){
 // ---- personnages ----
 const FS_SURF=HEAD+LIGHT+`
 uniform sampler2DArray uDet;uniform sampler2D uNoise;uniform vec4 uMat[36];
+#ifdef ATLAS
+uniform sampler2D uAc,uAd; // héros : couleur (racine carrée), puis normale x, y et rugosité ; vC.xy : place dans l'image
+#endif
 in vec3 vW;in vec3 vN;in vec3 vR;in vec3 vRN;in vec4 vC;in vec4 vI;in vec3 vT;flat in int vM;out vec4 o;
 void main(){
  vec4 m0=uMat[vM*2],m1=uMat[vM*2+1];float tm=floor(vI.y*.1+.01),fl=vI.y-tm*10.;
@@ -129,6 +132,17 @@ void main(){
  vec3 an=abs(vRN),q=vR*m0.y,dx=dFdx(q),dy=dFdy(q);vec2 uv,ux,uy;
  if(an.y>max(an.x,an.z)*1.25){uv=q.xz;ux=dx.xz;uy=dy.xz;}else if(an.x>an.z){uv=q.zy;ux=dx.zy;uy=dy.zy;}else{uv=q.xy;ux=dx.xy;uy=dy.xy;}
  vec4 t=textureGrad(uDet,vec3(uv,m0.x),ux,uy);
+#ifdef ATLAS
+ vec3 cA=texture(uAc,vC.xy).rgb,dA=texture(uAd,vC.xy).rgb;float me=m0.w,ro=dA.b,ao=vC.a*mix(1.,.55+.45*t.z,.5);
+ vec3 p1=dFdx(vW),p2=dFdy(vW),pb=cross(p2,N),pa=cross(N,p1);
+ {vec2 ax=dFdx(vC.xy),ay=dFdy(vC.xy);vec3 T=pb*ax.x+pa*ay.x,B=pb*ax.y+pa*ay.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));vec2 q2=(dA.xy*2.-1.)*1.35;vec3 N1=normalize(N+(T*q2.x+B*q2.y)*iv);
+#ifndef LOWQ
+  T=pb*ux.x+pa*uy.x;B=pb*ux.y+pa*uy.y;iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));vec2 tn=(t.xy*2.-1.)*m1.x*(vM==0?.25:me>.5?.30:.55);N1=normalize(N1+(T*tn.x+B*tn.y)*iv);
+#endif
+  N=N1;}
+ vec3 alb=cA*cA*mix(1.,.45+.95*t.w,vM==0||vM==10?.12:.42);
+ vec4 nz=texture(uNoise,vR.xy*.9+vR.zz*.7+vI.z),nf=texture(uNoise,vR.zy*2.3+vR.xx*1.7+vI.z*3.);
+#else
  float ao=vC.a*mix(1.,.45+.55*t.z,min(m1.x,1.)*.7),ro=m0.z,me=m0.w;
 #ifndef LOWQ
  vec3 p1=dFdx(vW),p2=dFdy(vW),b=cross(p2,N),a=cross(N,p1);vec3 T=b*ux.x+a*uy.x,B=b*ux.y+a*uy.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));
@@ -141,6 +155,7 @@ void main(){
  if(vI.w>.5&&vM!=10){float gr=smoothstep(.15,.85,nf.g*.35+nz.g*.35+nf.r*.30);alb*=mix(.84,1.06,gr);ro=clamp(ro+(.5-gr)*.12,.05,1.);
   if(vM==0){alb=mix(alb,alb*vec3(1.08,.90,.85),smoothstep(.4,.8,nz.r)*.35);wr0:;}
   float mud=smoothstep(.55,.02,vR.y+(nz.r-.5)*.35)*.55;alb=mix(alb,vec3(.10,.082,.062),mud);ro=mix(ro,.85,mud);me*=1.-mud*.8;}
+#endif
  float we=uGnd.w;alb*=1.-.30*we*(1.-me);ro=mix(ro,ro*.55,we);
  // sang
  float bn=nz.r*.45+nf.g*.35+nf.r*.20,bm=smoothstep(.0,.075,vI.x-bn*.92+.03),bw=smoothstep(.0,.30,vI.x-bn*.92+.16);
@@ -150,9 +165,15 @@ void main(){
  vec3 c=lit(vW,N,Ng,alb,ro,me,ao,sh,m1.z)+(alb*(1.-me*.45)+me*.10)*fireL(vW,N)*ao+mix(vec3(.04),alb,me)*fireS(vW,N,-V,ro)*ao;
 #ifndef LOWQ
  if(vM==0){float nl=dot(N,uSun.xyz);c+=alb*uSunC.rgb*vec3(.24,.065,.035)*smoothstep(-.45,.05,nl)*smoothstep(.60,.05,nl)*(.35+.65*sh)*ao;} // la lumière traverse un peu la peau
+#ifndef ATLAS
  if(vM==6){vec3 H=normalize(uSun.xyz+V);float th=dot(brin,H),st=sqrt(max(1.-th*th,0.));c+=uSunC.rgb*sh*ao*(pow(st,90.)*.10+alb*pow(st,18.)*.55)*smoothstep(-.3,.4,dot(N,uSun.xyz));} // reflet le long des mèches
 #endif
- float nv=max(dot(N,V),0.);c+=alb*(uSky.rgb*.22+uSunC.rgb*.02)*ao*(.35+.65*nv); // lisibilité à l'ombre
+#endif
+ float nv=max(dot(N,V),0.);
+#ifdef ATLAS
+ if(vM==1||vM==2){float fz=1.-nv;c+=alb*(uSky.rgb*.9*ao+uSunC.rgb*sh*.30)*fz*fz*fz;} // duvet de la laine, visible à contre-jour
+#endif
+ c+=alb*(uSky.rgb*.22+uSunC.rgb*.02)*ao*(.35+.65*nv); // lisibilité à l'ombre
  c+=uSunC.rgb*pow(1.-nv,3.5)*max(dot(-V,uSun.xyz)*.5+.5,0.)*.22*sh*(.3+alb);
  if(tm>.5)c+=vec3(.9,.10,.05)*pow(1.-nv,2.8)*.10*smoothstep(3.,8.,distance(uCam.xyz,vW))*uStorm.w*(1.-me);
  c+=fl*vec3(1.,.62,.38)*pow(1.-nv,2.4)*1.1;

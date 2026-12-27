@@ -145,8 +145,8 @@ function program(vs,fs,defs=''){
   const p=gl.createProgram(),a=shader(gl.VERTEX_SHADER,add(vs)),b=shader(gl.FRAGMENT_SHADER,add(fs));
   gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
   const o={p,a,b,u:{},ready:false};GLX.progs.push(o);return o}
-// de 0 à 7 : prises à tour de rôle par les étapes du moteur commun ; au-delà : posées une fois pour toutes (uEnv, uGI, uMon, uMonN ne sont pas des images plates : elles restent en place)
-const UNITS={uBra:0,uCiel:1,uEnv:2,uGI:3,uAvant:4,uProfA:5,uMon:6,uMonN:7,uNoise:8,uDet:9,uBones:10,uHM:11,uOmS:12,uOmH:13,uOmB:14,uOmD:15};
+// de 0 à 7 : prises à tour de rôle par les étapes du moteur commun ; au-delà : posées une fois pour toutes (uEnv, uGI, uMon, uMonN ne sont pas des images plates : elles restent en place ; uAc et uAd, plates, partagent leurs places)
+const UNITS={uBra:0,uCiel:1,uEnv:2,uGI:3,uAvant:4,uProfA:5,uMon:6,uMonN:7,uAc:6,uAd:7,uNoise:8,uDet:9,uBones:10,uHM:11,uOmS:12,uOmH:13,uOmB:14,uOmD:15};
 function finish(o){
   if(!gl.getProgramParameter(o.p,gl.LINK_STATUS))
     throw new Error('Shader : '+(gl.getShaderInfoLog(o.a)||'')+(gl.getShaderInfoLog(o.b)||'')+(gl.getProgramInfoLog(o.p)||''));

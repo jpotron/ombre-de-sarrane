@@ -50,7 +50,7 @@ function camera(dt){const P=G.P,c=G.cam;if(!P)return;const por=innerHeight>inner
   G.cd=damp(G.cd,d,4,dt);G.cv=damp(G.cv||1,fov,4,dt);const pv=G.pv||(G.pv=[P.x,P.y+h,P.z]);const ax=P.rag?P.x:P.x,ay=(P.rag?P.y+.5:P.y+h)+P.h*.5;pv[0]=damp(pv[0],ax,18,dt);pv[1]=damp(pv[1],ay,P.mode==='mur'||P.mode==='air'?11:9,dt);pv[2]=damp(pv[2],P.z,18,dt);
   if(P.combat&&!G.duo){let mx=0,mz=0,n=0;for(const e of G.L)if(e.camp===1&&!e.dead&&e.et==='chasse'&&D2(e,P)<7){mx+=e.x-P.x;mz+=e.z-P.z;n++}G.cm=G.cm||[0,0];G.cm[0]=damp(G.cm[0],n?mx/n*.22:0,3,dt);G.cm[1]=damp(G.cm[1],n?mz/n*.22:0,3,dt)}else if(G.cm){G.cm[0]=damp(G.cm[0],0,3,dt);G.cm[1]=damp(G.cm[1],0,3,dt)}
   const m=G.cm||[0,0];let y=G.cy,p=G.cp,D=G.cd,F=G.cv,ty=pv[1],pk=0;const pl=G.plan;if(pl){pl.t+=dt;pk=smooth(0,.22,pl.t)*(1-smooth(pl.T-.35,pl.T,pl.t));if(pl.t>=pl.T)G.plan=null}
-  if(G.state==='menu'){const t=G.time;y=wrap(P.yaw+2.75+sin(t*.07)*.22);p=.04+sin(t*.05)*.03;D=por?4.6:3.9;F=por?1.0:.72;ty=P.y+1.22;cote=por?0:-1.05}
+  if(G.state==='menu'){const t=G.time;y=wrap(P.yaw+2.93+sin(t*.09)*.20);p=-.05+sin(t*.06)*.03;D=por?2.75:2.55;F=por?.92:.66;ty=P.y+(por?1.30:1.25);cote=por?0:-.80}
   if(G.state==='gagne'){G.cy=wrap(G.cy+dt*.14)}
   if(pk>0){y=G.cy+wrap(pl.y-G.cy)*pk;p=lerp(p,.05,pk);D=lerp(D,pl.d,pk);F=lerp(F,.88,pk);ty=lerp(ty,P.y+pl.h,pk);cote*=1-pk}
   const cp=cos(p),fx=sin(y)*cp,fy=-sin(p),fz=cos(y)*cp,rx=-cos(y),rz=sin(y);let ox=pv[0]+m[0]*(1-pk),oy=ty,oz=pv[2]+m[1]*(1-pk);
@@ -58,5 +58,5 @@ function camera(dt){const P=G.P,c=G.cam;if(!P)return;const por=innerHeight>inner
   const s0=rayon(ox,oy,oz,ox+rx*(cote+.25*sign(cote)),oy,oz+rz*(cote+.25*sign(cote)),.12,.05);const co=cote*clamp(s0*1.4-.4+ (s0>=1?.4:0),0,1);ox+=rx*co;oz+=rz*co;
   let f=1;VOILE=true;for(const[u,w]of[[0,0],[.16,.1],[-.16,.1]]){f=min(f,rayon(ox,oy,oz,ox-fx*D+rx*u*D*.4,oy-fy*D+w,oz-fz*D+rz*u*D*.4,.16,.16))}VOILE=false;const L=max(.55,D*f-.10);G.cl=G.cl===undefined||L<G.cl?damp(G.cl??L,L,30,dt):damp(G.cl,L,3.2,dt);if(G.cl>L+.25)G.cl=L+.25;const l=G.cl;
   const k=G.kick;for(let i=0;i<3;i++){k[i+3]+=(-k[i]*160-k[i+3]*16)*dt;k[i]+=k[i+3]*dt}G.shake=max(0,G.shake-dt*1.9);const q=G.shake*G.shake,t=G.rt*31,sx=(sin(t*1.1)+sin(t*2.3))*q*.10,sy=(sin(t*1.7+1)+sin(t*2.9))*q*.09;
-  c.x=ox-fx*(l+k[2]*.3)+rx*sx;c.y=oy-fy*l+sy;c.z=oz-fz*(l+k[2]*.3)+rz*sx;const g=sol0(c.x,c.z)+.25;if(c.y<g&&c.z>-50)c.y=g;c.tx=c.x+fx*4+rx*(k[0]*3+sx*.6);c.ty=c.y+fy*4+k[1]*3+sy*.6;c.tz=c.z+fz*4+rz*(k[0]*3+sx*.6);if(por&&G.state==='menu')c.ty-=1.25;/* portrait : on baisse le regard, le héros reste au-dessus du titre */c.fov=F;c.roll=damp(c.roll||0,P.mode==='sol'?clamp(-P.turn*.004*clamp(v/6),-.03,.03):0,5,dt)+sx*.05;
+  c.x=ox-fx*(l+k[2]*.3)+rx*sx;c.y=oy-fy*l+sy;c.z=oz-fz*(l+k[2]*.3)+rz*sx;const g=sol0(c.x,c.z)+.25;if(c.y<g&&c.z>-50)c.y=g;c.tx=c.x+fx*4+rx*(k[0]*3+sx*.6);c.ty=c.y+fy*4+k[1]*3+sy*.6;c.tz=c.z+fz*4+rz*(k[0]*3+sx*.6);if(por&&G.state==='menu')c.ty-=1.02;/* portrait : on baisse le regard, le héros reste au-dessus du titre */c.fov=F;c.roll=damp(c.roll||0,P.mode==='sol'?clamp(-P.turn*.004*clamp(v/6),-.03,.03):0,5,dt)+sx*.05;
   P.cache=l<.95||P.mode==='foin';CAMP.x=c.x;CAMP.y=c.y;CAMP.z=c.z;CAMP.yaw=y}

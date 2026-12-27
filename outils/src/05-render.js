@@ -10,10 +10,10 @@ const PRESETS=[
 // quatre niveaux, choisis d'après la puce graphique ou dans les réglages. h : finesse (plus petit côté, en points) ; msaa : bords lissés ; ombre, petite, corps : cartes d'ombre de la ville et des personnages ;
 // direct : pas de copie de l'image (aucun reflet) ; douce : ombres qui s'adoucissent ; creuse : joints et pavés creusés ; miroir : reflets ; rayons : lumière dans l'air ; fin, mou : distance des petits détails et des feuillages ; low : matières allégées
 const NIVEAUX={
- leger:{mat:512,aniso:2,ciel:2048,h:560,msaa:0,direct:1,ombre:2048,petite:1024,corps:1,rayons:0,net:1,lod:[4,12],l0:2,fin:24,mou:34,low:1,met:50},
- moyen:{mat:1024,aniso:4,ciel:4096,h:760,msaa:2,ombre:4096,petite:1536,corps:1,rayons:8,net:1,lod:[7,17],l0:5,fin:42,mou:54,low:0,met:120},
- beau:{mat:1024,aniso:8,ciel:4096,creuse:1,miroir:1,h:1000,msaa:4,ombre:4096,douce:1,petite:1536,corps:2,rayons:12,net:1,lod:[9,26],l0:8,fin:62,mou:75,low:0,met:220},
- ultra:{mat:1024,aniso:12,ciel:4096,creuse:1,miroir:1,h:1440,msaa:4,ombre:4096,douce:1,petite:2048,corps:2,rayons:18,net:1,lod:[12,32],l0:10,fin:85,mou:100,low:0,met:260}};
+ leger:{mat:512,heros:1024,aniso:2,ciel:2048,h:560,msaa:0,direct:1,ombre:2048,petite:1024,corps:1,rayons:0,net:1,lod:[4,12],l0:2,fin:24,mou:34,low:1,met:50},
+ moyen:{mat:1024,heros:2048,aniso:4,ciel:4096,h:760,msaa:2,ombre:4096,petite:1536,corps:1,rayons:8,net:1,lod:[7,17],l0:5,fin:42,mou:54,low:0,met:120},
+ beau:{mat:1024,heros:2048,aniso:8,ciel:4096,creuse:1,miroir:1,h:1000,msaa:4,ombre:4096,douce:1,petite:1536,corps:2,rayons:12,net:1,lod:[9,26],l0:8,fin:62,mou:75,low:0,met:220},
+ ultra:{mat:1024,heros:2048,aniso:12,ciel:4096,creuse:1,miroir:1,h:1440,msaa:4,ombre:4096,douce:1,petite:2048,corps:2,rayons:18,net:1,lod:[12,32],l0:10,fin:85,mou:100,low:0,met:260}};
 const NOMS=['leger','moyen','beau','ultra'];
 class Inst{constructor(st,cap){this.st=st;this.d=new Float32Array(st*cap);this.n=0;this.cap=cap}push(){if(this.n>=this.cap)return-1;return this.st*this.n++}}
 const R={P:{},tier:'moyen',Q:NIVEAUX.moyen,scale:1,preset:PRESETS[0],time:0,saut:true,amb:{air:[0,60,.02,.7],oeil:[1,.5,2,.2],ton:[1,2.5,1.2,.4],teinteO:[1,1,1],teinteC:[1,1,1],halo:.05,net:.2}};
@@ -21,7 +21,7 @@ const NROW=40,BONES=new Float32Array(NB*3*4*NROW);
 const GIO=[-72,-1,-56],GIT=[144,32,126],GIN=[112,22,98]; // volume de lumière : origine, taille, résolution
 function preparePools(){R.chars=ARCH.map(()=>[new Inst(12,16),new Inst(12,24),new Inst(12,32)]);R.shad=ARCH.map(()=>new Inst(12,28));R.rigid={};for(const k of ARMES)R.rigid[k]=new Inst(20,56);R.parts=new Inst(8,900);R.marks=new Inst(8,48);R.taches=new Inst(8,170);R.trail={d:new Float32Array(8*900),n:0};R.IB=new Float32Array(40000)}
 function buildPrograms(){const P=R.P,Q=R.Q,d=Q.low?'#define LOWQ\n':'';GLX.defs='#define CORPS_OMBRE\n#define NB_CORPS '+Q.corps+'\n#define BIAIS_CORPS .0011\n#define BIAIS_FIXE .00025\n#define DECALE '+(Q.ombre>2048?'1.7':'2.6')+'\n'+(Q.douce?'#define DOUCE\n':'')+(Q.low?'#define UNE\n#define CORPS_UNE\n':'')+(Q.creuse?'#define CREUSE\n':'')+(Q.miroir&&!Q.direct?'#define MIROIR\n':'')+(Q.msaa?'#define LISSE\n':'');
-  P.ville=program(VS_VILLE,FS_VILLE,d);P.mou=program(VS_VILLE,FS_VILLE,d+'#define MOU\n#undef CREUSE\n#undef MIROIR\n#undef DOUCE\n#undef UNE\n#define UNE\n#undef CORPS_UNE\n#define CORPS_UNE\n');P.skin=program(VS_SKIN,FS_SURF,d);P.rigid=program(VS_RIGID,FS_SURF,d);P.villeSh=program(VS_VILLE_SH,FS_NONE);P.mouSh=program(VS_VILLE_SH,FS_MOU_SH);P.skinSh=program(VS_SKIN_SH,FS_NONE);P.rigidSh=program(VS_RIGID_SH,FS_NONE);
+  P.ville=program(VS_VILLE,FS_VILLE,d);P.mou=program(VS_VILLE,FS_VILLE,d+'#define MOU\n#undef CREUSE\n#undef MIROIR\n#undef DOUCE\n#undef UNE\n#define UNE\n#undef CORPS_UNE\n#define CORPS_UNE\n');P.skin=program(VS_SKIN,FS_SURF,d);P.heros=program(VS_SKIN,FS_SURF,d+'#define ATLAS\n');P.rigid=program(VS_RIGID,FS_SURF,d);P.villeSh=program(VS_VILLE_SH,FS_NONE);P.mouSh=program(VS_VILLE_SH,FS_MOU_SH);P.skinSh=program(VS_SKIN_SH,FS_NONE);P.rigidSh=program(VS_RIGID_SH,FS_NONE);
   P.sky=program(VS_FULL,FS_SKY,d);P.cote=program(VS_COTE,FS_COTE,d);P.skyB=program(VS_FULL,FS_SKY,'#define BRUT\n');P.coteB=program(VS_COTE,FS_COTE,'#define BRUT\n');P.eau=program(VS_EAU,FS_EAU,d);
   P.part=program(VS_PART,FS_PART,d);P.feu=program(VS_FEU,FS_FEU,d);P.met=program(VS_MET,FS_MET);P.trail=program(VS_TRAIL,FS_TRAIL);P.tache=program(VS_TACHE,FS_TACHE,d);P.mark=program(VS_MARK,FS_MARK);P.gi=program(VS_POST,FS_GI);
   R.e=new Ecran(GP,Q,R.amb,['VITESSE','MAL','SOLEIL','SOLEIL_VU']);R.om=new Ombres(GP,Q,{petite:Q.petite,corps:Q.corps})}
@@ -61,7 +61,7 @@ const s4=(u,o,a,b,d,e)=>{u[o]=a;u[o+1]=b;u[o+2]=d;u[o+3]=e};
 // carte d'ombre des personnages : carré de r mètres autour d'un point, calé sur les points de la carte pour que l'ombre ne tremble pas
 function boiteOmbre(o,s,x,y,z,r,n){M4.look(mSV,x+s[0]*40,y+s[1]*40,z+s[2]*40,x,y,z);M4.ortho(mSP,r,r,12,68);M4.mul(o,mSP,mSV);const h=n/2;o[12]+=(round(o[12]*h)-o[12]*h)/h;o[13]+=(round(o[13]*h)-o[13]*h)/h;return o}
 // constantes communes à une ambiance
-function constantes(pr){const u=R.uf,sl=1/hypot(...pr.sun),sx=pr.sun[0]*sl,sy=pr.sun[1]*sl,sz=pr.sun[2]*sl;R.S=[sx,sy,sz];s4(u,52,sx,sy,sz,pr.ciel);s4(u,56,...pr.sunC,pr.exp);s4(u,60,...pr.sky,pr.fog);s4(u,64,...pr.gnd,pr.wet);s4(u,68,...pr.fogC,pr.scat);
+function constantes(pr){const u=R.uf,sl=1/hypot(...pr.sun),sx=pr.sun[0]*sl,sy=pr.sun[1]*sl,sz=pr.sun[2]*sl;R.S=[sx,sy,sz];s4(u,52,sx,sy,sz,pr.ciel);s4(u,56,...pr.sunC,pr.exp);s4(u,60,...pr.sky,pr.fog+(R.brume?.0075:0));s4(u,64,...pr.gnd,pr.wet);s4(u,68,...pr.fogC,pr.scat);
   const wl=1/hypot(pr.wind[0],pr.wind[1]);s4(u,72,pr.wind[0]*wl,pr.wind[2]*(.8+.35*sin(R.time*.5)+.15*sin(R.time*1.7)),pr.wind[1]*wl,0);s4(u,76,...pr.zen,pr.cloud);s4(u,80,...pr.glow,pr.gi);s4(u,136,...GIO,pr.nuit);s4(u,140,1/GIT[0],1/GIT[1],1/GIT[2],-1.6)}
 const envoie=()=>{gl.bindBuffer(gl.UNIFORM_BUFFER,R.ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,R.uf)};
 // ombres de toute la ville, lumière indirecte et reflets du ciel : une fois par ambiance
@@ -98,7 +98,8 @@ function render(S){const Q=R.Q,P=R.P,c=S.cam,pr=R.preset,E=R.e,om=R.om,rw=E.W,rh
   for(const[n,t,s]of[['uOmS',om.omS.t,om.eCmp],['uOmH',om.omH.t,null],['uOmB',om.omS.t,om.eLit],['uOmD',om.omD.t,om.eCmp]]){bindT(UNITS[n],t);gl.bindSampler(UNITS[n],s)}
   bindT(UNITS.uCiel,R.ciels[pr.ciel]);bindT(UNITS.uBra,R.bra);if(!Q.direct){bindT(UNITS.uAvant,E.sc.t);bindT(UNITS.uProfA,E.sc.z)}
   const proj=[-mP[14],mP[10],0,0],met=p=>{const U=useP(p);if(U.uOmM){gl.uniformMatrix4fv(U.uOmM,false,om.VO);gl.uniform4fv(U.uOmK,om.K)}if(U.uOmN){gl.uniformMatrix4fv(U.uOmN,false,om.VOd);gl.uniform1f(U.uOmDOn,om.on)}if(U.uProj)gl.uniform4fv(U.uProj,proj);return U};
-  let U=met(P.skin);gl.uniform4fv(U.uMat,MATT);ARCH.forEach((a,i)=>{for(let l=0;l<3;l++){const b=R.chars[i][l];if(!b.n)continue;const m=R.war[i][l];gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);drawMesh(m,b.n)}});
+  let U;if(R.heros){bindT(UNITS.uAc,R.hc);bindT(UNITS.uAd,R.hd);U=met(P.heros);gl.uniform4fv(U.uMat,MATT);const b=R.chars[0][0];if(b.n){const m=R.war[0][0];gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);drawMesh(m,b.n)}}
+  U=met(P.skin);gl.uniform4fv(U.uMat,MATT);ARCH.forEach((a,i)=>{if(!i&&R.heros)return;for(let l=0;l<3;l++){const b=R.chars[i][l];if(!b.n)continue;const m=R.war[i][l];gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);drawMesh(m,b.n)}});
   U=met(P.rigid);gl.uniform4fv(U.uMat,MATT);rig();
   const vis=[];for(const q of R.ville){if(!voit(q.lo,q.hi))continue;const dx=max(q.lo[0]-c.x,c.x-q.hi[0],0),dy=max(q.lo[1]-c.y,c.y-q.hi[1],0),dz=max(q.lo[2]-c.z,c.z-q.hi[2],0);q.d=hypot(dx,dy,dz);vis.push(q)}vis.sort((a,b)=>a.d-b.d);R.nvis=vis.length;
   U=met(P.ville);gl.uniform4fv(U.uMv,VMT);gl.uniform4fv(U.uMk,VMK);gl.enable(gl.CULL_FACE);for(const q of vis){drawV(q.gros);if(q.d<Q.fin)drawV(q.fin)}gl.disable(gl.CULL_FACE);

@@ -21,6 +21,9 @@ export function vue(v){const m=/^(\D+)(\d?)(.*)$/.exec(v),b=+m[2]||0,n=m[1];G().
   if(n==='mur')libre(-29.3,S(-29,-20)+1.6,-20,1.2,.02,2.6,.8);if(n==='tuiles'){const h=g('V').maisons.filter(h=>h.toit&&!h.loin).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];libre(h.x,h.y+h.rh,h.z,h.r+.9,.55,7,.8);}
   if(n==='sol')libre(5,S(5,-16)+.05,-16,.6,.35,3.6,.8);if(n==='ville')libre(6,16,10,Math.PI-.35,.18,62,.8);if(n==='mer')libre(0,3,-52,.15,.05,26,.9);if(n==='eglise')libre(7,PV()+9,44,Math.PI-.25,-.02,36,1.0);
   if(n==='soleil'){const s=R().preset.sun,l=Math.hypot(s[0],s[2]);libre(P.x,P.y+1.6,P.z,Math.atan2(-s[0]/l,-s[2]/l),-.04,5,1.0);}}
+// photos de l'icône (fenêtre carrée de 1024, ?q=ultra) : le héros aux lames croisées, puis le même décor sans lui ; outils/logo.py les assemble
+export function icone(h=2){vue('menu'+h);const P=G().P,cv=document.getElementById('c');P.yaw-=.40;P.base=g('pose')(g('REST_P'),{hp:[0,-.04,.02],hr:[.04,.05,0],sp:[.10,.04,0],rh:[-.22,-.02,.34],w:[.74,.66,.08],e:[.5,-.6,.6],lh:[.25,-.02,.36],n:[-.78,.62,.05],rf:[-.17,0,-.08],lf:[.15,0,.10],hd:[.17,-.06]});P.deux=true;P.look=0;for(let i=0;i<60;i++)P.animate(1/60);
+  const v=[P.x-.02*Math.cos(P.yaw),P.y+1.50,P.z+.02*Math.sin(P.yaw),P.yaw,-.10,1.50,.62];g('peint')(1/60,0);libre(...v);const A=cv.toDataURL('image/png');P.y-=60;P.animate(1/60);g('peint')(1/60,0);libre(...v);return[A,cv.toDataURL('image/png')];}
 const PV=()=>g('PARVIS').y;
 export async function planche(vues,{cote=2,l=960}={}){const cv=document.getElementById('c'),h=Math.round(l*innerHeight/innerWidth),C=document.createElement('canvas');C.width=l*cote;C.height=h*Math.ceil(vues.length/cote);const x=C.getContext('2d');
   for(let i=0;i<vues.length;i++){vue(vues[i]);x.drawImage(cv,(i%cote)*l,Math.floor(i/cote)*h,l,h);}
